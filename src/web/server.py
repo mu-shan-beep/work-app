@@ -17,6 +17,7 @@ import sys
 import json
 import time
 import hashlib
+import re
 import subprocess
 import webbrowser
 import threading
@@ -30,9 +31,10 @@ DATA_BASE = os.path.abspath(os.environ.get("WB_DATA_DIR", BASE))
 
 
 def resolve_web_base():
-    """界面资源目录：优先外部源码目录，改界面不必重新打包 App。
+    """界面资源目录。默认由 App 显式把 WB_WEB_DIR 指到包内 Resources/，构成自包含黑盒；
+    若 WB_WEB_DIR 指向外部源码目录，则改用外部（改界面免重新打包）。
 
-    顺序为 WB_WEB_DIR（显式指定）→ 数据目录（本机即 00-入口）→ 程序自身目录
+    顺序为 WB_WEB_DIR（显式指定）→ 数据目录（本机即 data/）→ 程序自身目录
     （打包后的包内快照）。只有目录里确实存在 app.html 才算数。
     """
     for cand in (os.environ.get("WB_WEB_DIR"), DATA_BASE, BASE):
@@ -46,7 +48,7 @@ def resolve_web_base():
 
 WEB_BASE = resolve_web_base()
 WEB_FILES = ("app.html", "workbench.js", "workbench.css", "studio.css", "shortcuts.js",
-             "native_folder_picker.js")
+             "native_folder_picker.js", "tokens.css", "design-system.css", "atelier.css")
 TASKS = os.path.join(DATA_BASE, "tasks.json")
 TEMPLATES = os.path.join(DATA_BASE, "templates.json")
 LIFE = os.path.join(DATA_BASE, "life.json")
@@ -98,6 +100,104 @@ def write(path, data):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp, path)
+
+
+# ── 数据备份 ──────────────────────────────────────────────────────────────
+# 三份 JSON 是唯一事实来源，备份必须原样带上 _trash / _archive / _history，
+# 否则回收站、换组归档与结期历史都会在一次导入后静默丢失。
+BACKUP_FORMAT = "workbench-backup"
+BACKUP_VERSION = 1
+
+
+def backup_doc():
+    return {
+        "format": BACKUP_FORMAT,
+        "version": BACKUP_VERSION,
+        "exportedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "tasks": read(TASKS, {"tasks": []}),
+        "templates": read(TEMPLATES, {"lanes": []}),
+        "life": read(LIFE, {"items": []}),
+    }
+
+
+def backup_summary(doc):
+    tasks = (doc.get("tasks") or {}).get("tasks") or []
+    outputs = sum(len(x.get("outputs") or []) for x in tasks if isinstance(x, dict))
+    return {
+        "tasks": len(tasks),
+        "outputs": outputs,
+        "life": len((doc.get("life") or {}).get("items") or []),
+        "lanes": len((doc.get("templates") or {}).get("lanes") or []),
+        "presets": len((doc.get("templates") or {}).get("presets") or []),
+        "trash": (len((doc.get("tasks") or {}).get("_trash") or [])
+                  + len((doc.get("life") or {}).get("_trash") or [])),
+    }
+
+
+def validate_backup(doc):
+    """导入前校验：宁可拒绝，也不要让半份垃圾数据覆盖三份真实文件。"""
+    if not isinstance(doc, dict):
+        return "文件内容不是有效的备份对象"
+    if doc.get("format") != BACKUP_FORMAT:
+        return "所选文件不是工作台备份"
+    try:
+        version = int(doc.get("version") or 0)
+    except (TypeError, ValueError):
+        version = 0
+    if version != BACKUP_VERSION:
+        return "备份版本不兼容（当前支持 v%d）" % BACKUP_VERSION
+    for key, field, label in (("tasks", "tasks", "任务"),
+                              ("templates", "lanes", "分组"),
+                              ("life", "items", "生活记录")):
+        part = doc.get(key)
+        if not isinstance(part, dict) or not isinstance(part.get(field), list):
+            return "备份缺少%s数据或格式不正确" % label
+    for t in doc["tasks"]["tasks"]:
+        if not isinstance(t, dict) or not t.get("id") or not isinstance(t.get("outputs") or [], list):
+            return "备份中的任务数据不完整"
+    for lane in doc["templates"]["lanes"]:
+        if not isinstance(lane, dict) or not lane.get("id"):
+            return "备份中的分组数据不完整"
+    return None
+
+
+def restore_backup(doc):
+    """整体覆盖：先备好三份 tmp，再依次原子替换；中途失败按字节快照回滚。"""
+    payloads = {TASKS: doc["tasks"], TEMPLATES: doc["templates"], LIFE: doc["life"]}
+    snapshots = {}
+    for path in payloads:
+        try:
+            with open(path, "rb") as f:
+                snapshots[path] = f.read()
+        except OSError:
+            snapshots[path] = None
+    staged = {}
+    try:
+        for path, data in payloads.items():
+            tmp = path + ".restore.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            staged[path] = tmp
+        for path, tmp in staged.items():
+            os.replace(tmp, path)
+    except Exception:
+        # 逐个 payload 路径清理，不能只清 staged：写入中途抛错时，
+        # 出问题的那个 tmp 已创建但还没登记进 staged，会留下半截文件。
+        for path in payloads:
+            try:
+                os.unlink(path + ".restore.tmp")
+            except OSError:
+                pass
+        for path, raw in snapshots.items():
+            try:
+                if raw is None:
+                    os.unlink(path)
+                else:
+                    with open(path, "wb") as f:
+                        f.write(raw)
+            except OSError:
+                pass
+        raise
 
 
 FOLDER_PICKER_LOCK = threading.Lock()
@@ -204,6 +304,24 @@ def new_id(prefix):
     return "%s%s" % (prefix, uuid.uuid4().hex[:16])
 
 
+def normalize_task(task):
+    """老数据补齐产出契约，只补缺失字段，不覆盖人工录入的状态与份数。
+
+    source 默认按文件识别；per 未存时按「需求份数是否等于课时」推断：
+    相等说明当初是按课时生成的（如 2 课时需要 2 份逐字稿），否则按固定 1 份。
+    """
+    hours = task.get("hours") or 1
+    for o in task.get("outputs") or []:
+        o.setdefault("source", "file")
+        if "per" not in o:
+            try:
+                same = int(hours) > 1 and int(o.get("need") or 1) == int(hours)
+            except (TypeError, ValueError):
+                same = False
+            o["per"] = "hours" if same else 1
+    return task
+
+
 def norm_outputs(raw):
     """把界面传来的一串产出定义整理成模板格式。key 沿用旧的，新项自动生成。
     产出项的顺序 = 用户排的顺序，不重排"""
@@ -229,11 +347,21 @@ def norm_outputs(raw):
         else:
             ext = _list(o.get("ext"))
             kw = _list(o.get("kw"))
+        source = "online" if o.get("source") == "online" else "file"
         out.append({
             "key": key, "name": name, "per": per,
-            "ext": ext, "kw": kw,
+            "ext": [] if source == "online" else ext,
+            "kw": [] if source == "online" else kw,
+            "source": source,
         })
     return out
+
+
+REPEATS = ("once", "weekly", "monthly", "ongoing")
+
+
+def norm_repeat(v):
+    return v if v in REPEATS else "once"
 
 
 def norm_preset(raw):
@@ -254,37 +382,30 @@ def norm_preset(raw):
         "name": name[:24],
         "lane": (raw.get("lane") or "").strip(),
         "hours": hours,
-        "parent": (raw.get("parent") or "").strip(),
         "next": (raw.get("next") or "").strip()[:200],
         "meta": (raw.get("meta") or "").strip()[:80],
+        "repeat": norm_repeat(raw.get("repeat")),
         "outputs": outs or None,
     }
 
 
-def make_task(lane, preset, title, hours, path, parent, next_text, meta):
-    """按分组模板（可被任务模板覆盖）生成一条任务，不写盘。"""
+def make_task(lane, preset, title, hours, path, parent, next_text, meta, custom_outputs=None, repeat=None):
+    """按分组模板（可被任务模板覆盖）生成一条任务，不写盘。
+    custom_outputs 非 None 时用它当这次的产出清单，优先于模板与分组默认。"""
     eff = lane
-    if preset and preset.get("outputs"):
+    if custom_outputs is not None:
+        eff = dict(lane)
+        eff["outputs"] = custom_outputs
+    elif preset and preset.get("outputs"):
         eff = dict(lane)
         eff["outputs"] = preset["outputs"]
-    if not path and parent and title:
-        cand = os.path.join(parent, title)
-        if os.path.isdir(cand):
-            path = cand
-        elif os.path.isdir(parent):
-            # 只下探一层：四年级/已发布/颐和园 这类归档子目录也要认到
-            try:
-                for sub in sorted(os.listdir(parent)):
-                    d1 = os.path.join(parent, sub)
-                    cand2 = os.path.join(d1, title)
-                    if os.path.isdir(d1) and os.path.isdir(cand2):
-                        path = cand2
-                        break
-            except OSError:
-                pass
+    if not path and parent:
+        # 关联的文件夹就是这一课的文件所在目录，不再按任务名往下找同名子文件夹
+        path = os.path.normpath(parent)
     task = {
         "id": new_id("t"), "lane": lane["id"], "title": title[:40],
         "hours": hours, "meta": (meta or "").strip()[:80], "path": path, "today": False,
+        "repeat": norm_repeat(repeat or (preset or {}).get("repeat")),
         "next": (next_text or "").strip()[:200], "order": -1,
         "touched": time.strftime("%Y-%m-%d %H:%M"),
         "outputs": build_outputs(eff, {"hours": hours, "_archive": {}}),
@@ -319,6 +440,22 @@ def archive_outputs(task):
     task["_archive"] = arch
 
 
+def match_rule(od):
+    """这一项怎么认文件：自己填了关键词或后缀就照填的来；没填就按产出名称认。
+    名称里带斜杠/逗号（如「配图 / 音频」）的不自动认，交给她自己写规则。"""
+    kws = [k for k in (od.get("kw") or []) if k]
+    exts = [e for e in (od.get("ext") or []) if e]
+    if not kws and not exts:
+        name = (od.get("name") or "").strip()
+        if name and not any(c in name for c in " /／、,+＋"):
+            kws = [name.lower()]
+            # 「课件ppt」「课件 PPT」这类名字，去掉尾巴上的英文再认一次
+            bare = re.sub(r"[A-Za-z0-9]+$", "", name).strip(" -_·")
+            if len(bare) >= 2 and bare != name:
+                kws.append(bare.lower())
+    return kws, exts
+
+
 def build_outputs(lane_tpl, task):
     """按泳道模板重建产出清单。同名 key 复用旧状态，来回换归类不丢打过的勾"""
     hours = task.get("hours") or 1
@@ -335,8 +472,12 @@ def build_outputs(lane_tpl, task):
             "key": od["key"],
             "name": od["name"],
             "need": need,
+            "per": per,
             "got": min(got, need),
-            "detect": bool(od.get("kw") or od.get("ext")),
+            "kw": [k for k in (od.get("kw") or []) if k],
+            "ext": [e for e in (od.get("ext") or []) if e],
+            "source": "online" if od.get("source") == "online" else "file",
+            "detect": bool(any(match_rule(od))) if od.get("source") != "online" else False,
             "status": po.get("status") or pa.get("status") or "todo",
             "files": po.get("files") or pa.get("files") or [],
             "note": po.get("note") or pa.get("note") or "",
@@ -344,22 +485,32 @@ def build_outputs(lane_tpl, task):
     return out
 
 
-def rescan_task(task, tpl):
-    """按文件重新统计某任务的产出份数，返回是否有变化"""
-    if not os.path.isdir(task["path"]):
+def rescan_task(task, tpl=None):
+    """按文件重新统计某任务的产出份数，返回是否有变化。
+    认文件规则跟着这一单自己的产出项走；老数据没存规则的，回退到分组/模板的定义"""
+    if not os.path.isdir(task.get("path") or ""):
         return False
     files = list_files(task["path"])
+    defs = {od.get("key"): od for od in ((tpl or {}).get("outputs") or [])}
     changed = False
-    for od, out in zip(tpl["outputs"], task["outputs"]):
-        kws, exts = od.get("kw") or [], od.get("ext") or []
+    for out in task["outputs"]:
+        # 线上成果不落盘：份数由本人登记，扫盘不得覆盖
+        if out.get("source") == "online":
+            continue
+        rule = {"name": out.get("name"), "kw": out.get("kw"), "ext": out.get("ext")}
+        if not (rule["kw"] or rule["ext"]):
+            base = defs.get(out.get("key")) or {}
+            rule = {"name": out.get("name"), "kw": base.get("kw"), "ext": base.get("ext")}
+        kws, exts = match_rule(rule)
         if not kws and not exts:
             continue
         hits, covered = [], set()
         for p in files:
             b = os.path.basename(p)
-            if exts and not any(b.lower().endswith(e) for e in exts):
+            bl = b.lower()
+            if exts and not any(bl.endswith(e) for e in exts):
                 continue
-            if kws and not any(k in b for k in kws):
+            if kws and not any(k in bl for k in kws):
                 continue
             hits.append(p)
             covered |= hours_in(b)
@@ -410,15 +561,36 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/state":
             life = read(LIFE, {"items": []})
             life["items"] = decorate_life(life.get("items", []))
+            state = read(TASKS, {"tasks": []})
+            # 读时归一：老数据没有 source/per 的按课时推断，只作用于下发给界面的副本
+            for t in state.get("tasks") or []:
+                normalize_task(t)
+            # 回收站：把两份数据里的软删除记录合成一份列表，供配置页查看与恢复
+            trash = []
+            for path, scope in ((TASKS, "任务"), (LIFE, "生活")):
+                doc = read(path, {})
+                for e in doc.get("_trash") or []:
+                    item = e.get("item") or {}
+                    kind = e.get("kind") or ("life" if scope == "生活" else "task")
+                    trash.append({
+                        "id": e.get("id"), "kind": kind, "taskId": e.get("taskId"),
+                        "title": item.get("title") or item.get("name") or "（未命名）",
+                        "scope": "产出项" if kind == "output" else scope,
+                        "deletedAt": e.get("deletedAt") or "",
+                    })
+            trash.sort(key=lambda x: x["deletedAt"], reverse=True)
             return self._send(200, {
                 "templates": read(TEMPLATES, {"lanes": []}),
-                "state": read(TASKS, {"tasks": []}),
+                "state": state,
                 "life": life,
+                "trash": trash,
                 "features": {"nativeFolderPicker": sys.platform == "darwin"},
                 "web": web_info(),
             })
         if p == "/api/webinfo":
             return self._send(200, web_info())
+        if p == "/api/backup/export":
+            return self._send(200, backup_doc())
         if p == "/favicon.ico":
             return self._send(204, b"")
         if p == "/api/browse":
@@ -552,6 +724,21 @@ class Handler(BaseHTTPRequestHandler):
                             o["need"] = max(1, min(100, int(body["need"])))
                         except (TypeError, ValueError):
                             return self._send(400, {"error": "份数应为正整数"})
+                    if "source" in body:
+                        o["source"] = "online" if body["source"] == "online" else "file"
+                    if "got" in body:
+                        try:
+                            g = max(0, min(int(o["need"]), int(body["got"])))
+                        except (TypeError, ValueError):
+                            return self._send(400, {"error": "完成份数应为非负整数"})
+                        o["got"] = g
+                        # 线上成果登记到需求份数时自动置为完成；回退份数则退回进行中
+                        if o["source"] == "online":
+                            if g >= int(o["need"]) and o["status"] == "todo":
+                                o["status"] = "done"
+                            elif g < int(o["need"]) and o["status"] == "done":
+                                o["status"] = "doing"
+
                     t["touched"] = time.strftime("%Y-%m-%d %H:%M")
                     write(TASKS, st)
                     return self._send(200, {"ok": True, "output": o})
@@ -563,9 +750,10 @@ class Handler(BaseHTTPRequestHandler):
             for t in st["tasks"]:
                 if t["id"] != body.get("taskId"):
                     continue
-                for k in ("next", "today", "meta", "title", "path"):
+                normalize_task(t)
+                for k in ("next", "today", "meta", "title", "path", "repeat"):
                     if k in body:
-                        t[k] = body[k]
+                        t[k] = norm_repeat(body[k]) if k == "repeat" else body[k]
                 # 课时数改了：按新课时重建产出，同名 key 复用已打的状态
                 nh = body.get("hours")
                 if nh not in (None, ""):
@@ -574,12 +762,14 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         nh = None
                     if nh and nh != t.get("hours"):
-                        archive_outputs(t)
+                        # 产出清单由使用者或模板录入：课时变化只缩放标记为按课时的项。
+                        # 存量数据没有 per 字段时保持原清单，绝不用分组定义重建。
                         t["hours"] = nh
-                        tpl_now = lanes.get(t.get("lane"))
-                        if tpl_now:
-                            t["outputs"] = build_outputs(tpl_now, t)
-                # 换归类：重套目标泳道的产出模板，旧状态进归档
+                        for o in t.get("outputs") or []:
+                            if o.get("per") == "hours":
+                                o["need"] = nh
+                                o["got"] = min(int(o.get("got") or 0), nh)
+                # 换归类：只改归属，产出清单由使用者掌控，不重套分组定义；旧状态进归档
                 nl = body.get("lane")
                 if nl and nl != t.get("lane"):
                     tpl = lanes.get(nl)
@@ -587,7 +777,6 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(400, {"error": "目标分组不可放置"})
                     archive_outputs(t)
                     t["lane"] = nl
-                    t["outputs"] = build_outputs(tpl, t)
                     # 刚移入的排到该分组最前，避免落在卡片第 7 位而看不见
                     t["order"] = -1
                 # 看板拖拽：整件事的产出一起改状态
@@ -595,12 +784,77 @@ class Handler(BaseHTTPRequestHandler):
                 if allst in ("todo", "doing", "confirm", "done"):
                     for o in t.get("outputs") or []:
                         o["status"] = allst
-                # 撤销用：整份还原产出状态（放在 allStatus 之后，撤销优先）
-                if isinstance(body.get("outputs"), list):
+                # 编辑表单整份提交产出定义：按 key 合并，人工状态/份数/文件/备注一律保留。
+                # 只改这一单自己录入的结构与规则，不引入分组默认清单。
+                defs = body.get("outputDefs")
+                if isinstance(defs, list):
+                    defs = norm_outputs(defs)
+                    hours_now = t.get("hours") or 1
+                    old = {o.get("key"): o for o in (t.get("outputs") or [])}
+                    arch = t.get("_archive") or {}
+                    merged = []
+                    for od in defs:
+                        per = od.get("per", 1)
+                        need = hours_now if per == "hours" else int(per or 1)
+                        po = old.get(od["key"]) or {}
+                        pa = arch.get(od["key"]) or {}
+                        got = min(max(int(po.get("got") or 0), int(pa.get("got") or 0)), need)
+                        kws, exts = match_rule(od)
+                        merged.append({
+                            "key": od["key"], "name": od["name"], "need": need,
+                            "per": per, "got": got,
+                            "kw": od.get("kw") or [], "ext": od.get("ext") or [],
+                            "source": od.get("source") or "file",
+                            "detect": bool(any((kws, exts))) if od.get("source") != "online" else False,
+                            "status": po.get("status") or pa.get("status") or "todo",
+                            "files": po.get("files") or pa.get("files") or [],
+                            "note": po.get("note") or pa.get("note") or "",
+                        })
+                    # 在表单里删掉的行进回收站，仍可恢复；不直接抹掉打过的状态
+                    kept = {od["key"] for od in defs}
+                    trash = st.setdefault("_trash", [])
+                    for o in (t.get("outputs") or []):
+                        if o.get("key") not in kept:
+                            trash.append({
+                                "id": uuid.uuid4().hex, "kind": "output", "taskId": t["id"],
+                                "index": 0, "item": o,
+                                "deletedAt": time.strftime("%Y-%m-%d %H:%M"),
+                            })
+                    t["outputs"] = merged
+                # 撤销用：整份还原产出状态
+                elif isinstance(body.get("outputs"), list):
                     t["outputs"] = body["outputs"]
                 t["touched"] = time.strftime("%Y-%m-%d %H:%M")
                 write(TASKS, st)
                 return self._send(200, {"ok": True, "task": t})
+            return self._send(404, {"error": "task not found"})
+
+        # ── 周期/长期任务：本人点一次才结期，系统不自动派生新任务 ──
+        if p == "/api/task/restart":
+            st = read(TASKS, {"tasks": []})
+            for t in st["tasks"]:
+                if t["id"] != body.get("taskId"):
+                    continue
+                if norm_repeat(t.get("repeat")) == "once":
+                    return self._send(400, {"error": "仅周期或长期任务可结期"})
+                hist = t.setdefault("_history", [])
+                hist.append({
+                    "closedAt": time.strftime("%Y-%m-%d %H:%M"),
+                    "outputs": [{
+                        "key": o.get("key"), "name": o.get("name"),
+                        "status": o.get("status"), "got": o.get("got"),
+                        "need": o.get("need"), "note": o.get("note") or "",
+                        "files": o.get("files") or [],
+                    } for o in (t.get("outputs") or [])],
+                })
+                for o in t.get("outputs") or []:
+                    o["status"] = "todo"
+                    o["got"] = 0
+                    o["files"] = []
+                    # 备注是本人录入的内容，结期不清空
+                t["touched"] = time.strftime("%Y-%m-%d %H:%M")
+                write(TASKS, st)
+                return self._send(200, {"ok": True, "task": t, "periods": len(hist)})
             return self._send(404, {"error": "task not found"})
 
         # ── 分组（泳道）：自己建、自己改、自己删 ──
@@ -616,7 +870,7 @@ class Handler(BaseHTTPRequestHandler):
                 "name": name[:24],
                 "kind": kind,
                 "model": body.get("model") or ("project" if kind == "work" else "wish"),
-                "accent": body.get("accent") or "#8A8377",
+                "accent": body.get("accent") or "var(--ds-lane-1)",
                 "template": (body.get("template") or "").strip(),
                 "outputs": norm_outputs(body.get("outputs")) if kind == "work" else [],
                 "order": len(lanes),
@@ -627,7 +881,6 @@ class Handler(BaseHTTPRequestHandler):
 
         if p == "/api/lane/item":
             doc = read(TEMPLATES, {"lanes": []})
-            st = read(TASKS, {"tasks": []})
             for lane in doc.get("lanes") or []:
                 if lane["id"] != body.get("laneId"):
                     continue
@@ -638,13 +891,8 @@ class Handler(BaseHTTPRequestHandler):
                 if "template" in body:
                     lane["template"] = (body["template"] or "").strip()
                 if isinstance(body.get("outputs"), list) and lane.get("kind") == "work":
+                    # 分组定义只作为认文件规则的回退，不再重建已有任务的产出清单
                     lane["outputs"] = norm_outputs(body["outputs"])
-                    # 这条线已有任务：按新清单重建，同名 key 保留打过的状态
-                    for t in st["tasks"]:
-                        if t.get("lane") == lane["id"]:
-                            archive_outputs(t)
-                            t["outputs"] = build_outputs(lane, t)
-                    write(TASKS, st)
                 write(TEMPLATES, doc)
                 return self._send(200, {"ok": True, "lane": lane})
             return self._send(404, {"error": "分组不存在"})
@@ -673,7 +921,7 @@ class Handler(BaseHTTPRequestHandler):
             if p.endswith("/item") and not cur:
                 return self._send(404, {"error": "模板不存在"})
             merged = dict(cur or {})
-            for k in ("name", "lane", "parent", "next", "meta", "hours"):
+            for k in ("name", "lane", "parent", "next", "meta", "hours", "repeat"):
                 if k in body:
                     merged[k] = body[k]
             if "outputs" in body:
@@ -717,11 +965,15 @@ class Handler(BaseHTTPRequestHandler):
                 hours = max(1, min(12, int(body["hours"] if "hours" in body else (preset.get("hours") or 1))))
             except Exception:
                 hours = 1
-            parent = (body["parent"] if "parent" in body else preset.get("parent", "")) or ""
+            parent = (body.get("parent") or "").strip()
             next_text = (body["next"] if "next" in body else preset.get("next", "")) or ""
             meta = (body["meta"] if "meta" in body else preset.get("meta", "")) or ""
+            # 新建弹窗里改过的产出表整份传上来；空数组表示这一单暂时不设产出清单
+            custom = None
+            if isinstance(body.get("outputs"), list):
+                custom = norm_outputs(body.get("outputs"))
             task = make_task(lane, preset, title, hours, (body.get("path") or "").strip(),
-                             parent.strip(), next_text, meta)
+                             parent.strip(), next_text, meta, custom, body.get("repeat"))
             st = read(TASKS, {"tasks": []})
             st["tasks"].insert(0, task)
             write(TASKS, st)
@@ -785,7 +1037,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "名称不能为空"})
                 t.setdefault("outputs", []).append({
                     "key": new_id("o"), "name": name[:20], "need": 1, "got": 0,
-                    "detect": False, "status": "todo", "files": [], "note": "",
+                    "source": "file", "detect": False, "status": "todo", "files": [], "note": "", 
                 })
                 t["touched"] = time.strftime("%Y-%m-%d %H:%M")
                 write(TASKS, st)
@@ -827,7 +1079,7 @@ class Handler(BaseHTTPRequestHandler):
             for t in st["tasks"]:
                 if body.get("taskId") and t["id"] != body["taskId"]:
                     continue
-                if rescan_task(t, tpls[t["lane"]]):
+                if rescan_task(t, tpls.get(t["lane"])):
                     n += 1
             st["updated"] = time.strftime("%Y-%m-%d %H:%M")
             write(TASKS, st)
@@ -909,6 +1161,32 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/quit":
             self._send(200, {"ok": True})
             os._exit(0)
+
+        # 校验选中的备份，返回「当前 / 备份」两份摘要供界面做差异确认
+        if p == "/api/backup/inspect":
+            err = validate_backup(body.get("doc"))
+            if err:
+                return self._send(400, {"error": err})
+            return self._send(200, {
+                "current": backup_summary(backup_doc()),
+                "incoming": backup_summary(body["doc"]),
+                "exportedAt": body["doc"].get("exportedAt") or "",
+            })
+
+        if p == "/api/backup/import":
+            if not body.get("confirm"):
+                return self._send(400, {"error": "导入需要显式确认"})
+            doc = body.get("doc")
+            err = validate_backup(doc)
+            if err:
+                return self._send(400, {"error": err})
+            before = backup_summary(backup_doc())
+            try:
+                restore_backup(doc)
+            except Exception as e:
+                return self._send(500, {"error": "导入未完成，数据已回滚：%s" % e})
+            return self._send(200, {"ok": True, "before": before,
+                                    "after": backup_summary(backup_doc())})
 
         return self._send(404, {"error": "not found"})
 

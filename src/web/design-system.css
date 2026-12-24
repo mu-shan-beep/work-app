@@ -1,0 +1,460 @@
+/* =============================================================================
+   个人工作台 · 设计系统收敛层 v1.0   2026-11-08
+   -----------------------------------------------------------------------------
+   引入顺序（app.html <head>）：
+     /tokens.css  →  /workbench.css  →  /studio.css  →  /design-system.css
+   本层是最终生效层，职责：
+     1. 把 23 个历史变量重映射到 --ds-* 语义令牌（消除七层主题化石的终值）
+     2. 统一组件规格、焦点样式、四档状态色、弱文字对比度
+     3. 提供暗色主题覆盖；组件只读令牌，主题切换不需要改组件
+   约束：不新增 :root 原始色值；不在 JS/JSON 里写死 hex；四档状态与业务口径不变。
+   ========================================================================== */
+
+/* ── 1. 旧变量 → 语义令牌（历史上 7 个 :root 的最终落点全部在此收口） ───── */
+:root {
+  --bg:        var(--ds-bg);
+  --rail:      var(--ds-surface);
+  --card:      var(--ds-surface);
+  --soft:      var(--ds-surface-soft);
+  --line:      var(--ds-line);
+  --line-2:    var(--ds-line-strong);
+  --ink:       var(--ds-text);
+  --ink-2:     var(--ds-text-2);
+  --ink-3:     var(--ds-text-3);
+  --ink-4:     var(--ds-text-placeholder);
+  --brand:     var(--ds-brand-solid);
+  --brand-d:   var(--ds-brand-deep);
+  --brand-bg:  var(--ds-brand-soft);
+  --ok:        var(--ds-success);
+  --ok-bg:     var(--ds-success-bg);
+  --doing:     var(--ds-blue-700);
+  --doing-bg:  var(--ds-st-doing-bg);
+  --wait:      var(--ds-warning);
+  --wait-bg:   var(--ds-warning-bg);
+  --r:         var(--ds-r-md);
+  --sh:        var(--ds-sh-sm);
+  --sh-2:      var(--ds-sh-md);
+  --f:         var(--ds-font);
+}
+
+/* 页面骨架：字阶、正文色、滚动条一次性归一 */
+html { color-scheme: light; }
+body {
+  font-family: var(--ds-font);
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh-body);
+  background: var(--ds-bg);
+  color: var(--ds-text);
+}
+::-webkit-scrollbar-thumb { background: var(--ds-scrim-thumb); border-color: var(--ds-bg); }
+
+/* ── 2. 弱文字对比度（P0）─────────────────────────────────────────────────
+   历史层里以下颜色曾低至 2.23:1；统一到 ≥4.5:1 的文字令牌。         */
+.wb-date, .wb-footer, .wb-settings-note, .wb-web-note, .wb-result,
+.wb-breadcrumb, .wb-pagination, .wb-desktop-meta, .wb-output-status,
+.sc-out-count, .sc-out-tip, .sc-note, .sc-next, #sc-save-status,
+.wb-life-meta, .wb-life-label, .wb-today-habits > span, .wb-page-caption,
+.orow-rule-t, .wb-online-note, .wb-online-step b, .sc-output summary,
+.sc-task-meta label, .wb-quick-progress header span, .wb-quick-progress footer > span,
+.sc-keep-hint, .sc-output .sc-need, .wb-life-cardtop, .wb-task-state, .subtle {
+  color: var(--ds-text-3);
+}
+.mbox :is(input,select,textarea)::placeholder,
+.wb-search input::placeholder,
+.orow-rule .inp::placeholder { color: var(--ds-text-placeholder); opacity: 1; }
+.wb-online-note, .wb-online-step b { color: var(--ds-text-placeholder); }
+
+/* ── 3. 四档状态色：颜色 + 线型双通道，文字一律达标 ───────────────────── */
+.wb-icon-ring .arc-todo    { stroke: var(--ds-st-todo); }
+.wb-icon-ring .arc-doing   { stroke: var(--ds-st-doing); }
+.wb-icon-ring .arc-confirm { stroke: var(--ds-st-confirm); }
+.wb-icon-ring .arc-done    { stroke: var(--ds-st-done); }
+.wb-icon-ring .wb-icon-track { stroke: var(--ds-line); }
+.wb-desktop-stage[data-task-status=doing]   { color: var(--ds-blue-700); }
+.wb-desktop-stage[data-task-status=confirm] { color: var(--ds-warning); }
+.wb-desktop-stage[data-task-status=done]    { color: var(--ds-success); }
+.wb-desktop-stage.complete { color: var(--ds-success); }
+.sc-statuses button[aria-pressed=true],
+.wb-task-sections button[aria-pressed=true],
+.wb-page-buttons button[aria-current] {
+  background: var(--ds-brand-solid); border-color: var(--ds-brand-solid);
+  color: var(--ds-on-brand-solid);
+}
+
+/* ── 4. 主按钮 / 页签实底：恒用深品牌蓝配白字，暗色下也不被亮蓝反噬 ─── */
+.btn.primary, .wb-tools .btn.primary, .wb-page-buttons button[aria-current],
+.sc-today-pin.on, .wb-icon-pin, .wb-quick-progress>header, .wb-task-windowbar {
+  background: var(--ds-brand-solid);
+  border-color: var(--ds-brand-solid);
+  color: var(--ds-on-brand-solid);
+}
+.btn.primary:hover { background: var(--ds-brand-hover); border-color: var(--ds-brand-hover); }
+.btn.tint {
+  background: var(--ds-brand-soft); border-color: var(--ds-blue-300);
+  color: var(--ds-brand-deep); font-weight: var(--ds-fw-semibold);
+}
+.btn.tint:hover { background: var(--ds-blue-200); border-color: var(--ds-blue-400); color: var(--ds-brand-deep); }
+.wb-text-btn, .sc-mini { color: var(--ds-brand-deep); }
+
+/* ── 5. 焦点样式统一（P1）───────────────────────────────────────────────
+   亮底 2px 品牌蓝；品牌实底 2px 柠檬黄；输入框聚焦只留一圈光晕。     */
+button:focus-visible, summary:focus-visible, a:focus-visible,
+[role="button"]:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+.wb-hero :is(button,a,[tabindex]):focus-visible,
+.wb-iconbtn:focus-visible,
+.btn.primary:focus-visible,
+.wb-tab.selected:focus-visible {
+  outline-color: var(--ds-focus-on-brand);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ds-focus); outline-offset: 1px;
+}
+.mbox :is(input,select,textarea):focus,
+.mbox :is(input,select,textarea):focus-visible,
+.wb-search:focus-within,
+.mbox .orow-rule .osrc:focus {
+  outline: none;
+  border-color: var(--ds-brand);
+  box-shadow: 0 0 0 3px rgba(39, 91, 232, .14);
+}
+.wb-progress-trigger:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 4px; }
+
+/* ── 6. 控件高度按 5 档归并（28 / 32 / 38 / 40 / 44）──────────────────── */
+body .wb-tools .wb-search, body .wb-tools select, body .wb-tools .btn {
+  height: var(--ds-h-toolbar); min-height: var(--ds-h-toolbar); max-height: var(--ds-h-toolbar);
+  border-radius: var(--ds-r-sm); font-size: var(--ds-fs-body);
+}
+.mbox .inp, .mbox .pick button, #sc-create input.inp:not(.sm),
+#sc-create select.inp:not(.sm), #sc-life-form input.inp:not(.sm),
+.sc-path-row .inp, .sc-path-row .btn, .sc-inline-row input.inp,
+.sc-inline-row select.inp { height: var(--ds-h-form); min-height: var(--ds-h-form); }
+.page-hd .btn, .page-hd .back, .page-hd .seg, .dhd .acts .sel,
+.wb-quick-progress footer .btn, .wb-page-buttons button {
+  height: var(--ds-h-sm); min-height: var(--ds-h-sm);
+}
+.sc-statuses button, .sc-mini, .wb-today-habits > button { min-height: var(--ds-h-compact); }
+/* 辅助文字最小 12px：设置页分组说明曾被压到 10px，中文难以辨认；
+   纯数字角标与窄屏紧凑排版不受影响。 */
+.wb-settings-grid .wb-group-list > div > button:first-child > span:last-child {
+  font-size: var(--ds-fs-meta); color: var(--ds-text-3);
+}
+.wb-settings-note, .wb-web-note, .wb-page-caption { font-size: var(--ds-fs-meta); }
+@media (pointer: coarse) {
+  .btn, .wb-iconbtn, .wb-tab, .wb-page-buttons button, .sc-statuses button {
+    min-height: var(--ds-h-touch);
+  }
+}
+
+/* ── 7. 图标线宽四档化：相邻图标视觉重量一致 ─────────────────────────── */
+.wi { stroke-width: var(--ds-icon-stroke); }
+
+/* ── 8. 暗色主题：只重映射表面与文字，组件结构与业务色槽不变 ─────────── */
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="dark"] body,
+[data-theme="dark"] body.wb-paged {
+  background: var(--ds-bg);
+  color: var(--ds-text);
+}
+[data-theme="dark"] body::before { opacity: .06; filter: invert(1) saturate(.5); }
+[data-theme="dark"] .wb-header-art.wb-ui-decor { opacity: .18; filter: invert(1) saturate(.5); }
+
+/* 页头 */
+[data-theme="dark"] .wb-hero,
+[data-theme="dark"] .wb-hero .wb-hero-inner {
+  background: var(--ds-surface);
+  border-bottom-color: var(--ds-line);
+  color: var(--ds-text);
+  box-shadow: none;
+}
+[data-theme="dark"] .wb-hero .wb-brandrow h1 { color: var(--ds-text); }
+[data-theme="dark"] .wb-hero .wb-date { color: var(--ds-text-3); }
+[data-theme="dark"] .wb-hero .wb-tabs { background: rgba(255,255,255,.07); border-color: var(--ds-line); }
+[data-theme="dark"] .wb-hero .wb-tab { color: var(--ds-text-2); }
+[data-theme="dark"] .wb-hero .wb-tab:not(.selected) .wi { color: var(--ds-text-3); }
+[data-theme="dark"] .wb-hero .wb-tab:hover:not(.selected) { background: rgba(255,255,255,.10); }
+[data-theme="dark"] .wb-hero .wb-tab.selected {
+  background: var(--ds-accent); color: var(--ds-text-on-accent); box-shadow: none;
+}
+[data-theme="dark"] .wb-iconbtn {
+  background: rgba(255,255,255,.08); border-color: var(--ds-line-strong); color: var(--ds-text-2);
+}
+[data-theme="dark"] .wb-iconbtn:hover { background: rgba(255,255,255,.16); color: var(--ds-text); }
+
+/* 统计条 */
+/* 统计条：studio.css 里 body.wb-paged .wb-stats 带更高优先级且写死 white，
+   暗色覆盖必须显式提到同等优先级并加 !important 才能压住。 */
+[data-theme="dark"] .wb-stats,
+[data-theme="dark"] body.wb-paged .wb-stats {
+  background: var(--ds-surface) !important;
+  border-color: var(--ds-line) !important;
+  box-shadow: var(--ds-sh-sm) !important;
+}
+[data-theme="dark"] .wb-stat { background: transparent; border-color: var(--ds-line); }
+[data-theme="dark"] .wb-stat:not(:last-child) { border-right-color: var(--ds-line) !important; }
+[data-theme="dark"] .wb-stat b,
+[data-theme="dark"] .wb-stat.purple b, [data-theme="dark"] .wb-stat.green b,
+[data-theme="dark"] .wb-stat.amber b, [data-theme="dark"] .wb-stat.blue b { color: var(--ds-text) !important; }
+[data-theme="dark"] .wb-stat div > span { color: var(--ds-text-3) !important; }
+[data-theme="dark"] .wb-stat-icon,
+[data-theme="dark"] .wb-stat-icon.purple, [data-theme="dark"] .wb-stat-icon.green,
+[data-theme="dark"] .wb-stat-icon.amber, [data-theme="dark"] .wb-stat-icon.blue {
+  background: var(--ds-surface-soft); color: var(--ds-brand);
+}
+
+/* 工具栏 / 搜索 / 分组切换 */
+[data-theme="dark"] .wb-tools select, [data-theme="dark"] .wb-search,
+[data-theme="dark"] .wb-tools .wb-search {
+  background: var(--ds-surface); border-color: var(--ds-line-strong); color: var(--ds-text);
+}
+[data-theme="dark"] .wb-search .wi, [data-theme="dark"] .wb-result,
+[data-theme="dark"] .wb-toolbar-sub, [data-theme="dark"] .wb-breadcrumb { color: var(--ds-text-3); }
+[data-theme="dark"] .wb-toolbar h2 > .wi, [data-theme="dark"] .wb-sectionhead h2 > .wi,
+[data-theme="dark"] .wb-settings-block h2 > .wi { background: var(--ds-surface-soft); color: var(--ds-brand); }
+[data-theme="dark"] .wb-task-sections { background: var(--ds-surface-soft); border-color: var(--ds-line); }
+[data-theme="dark"] .wb-task-sections button { color: var(--ds-text-2); }
+[data-theme="dark"] .wb-task-sections button[aria-pressed=true] { color: var(--ds-on-brand-solid); }
+
+/* 桌面卡片与进度环 */
+[data-theme="dark"] .wb-desktop-item.tcard,
+[data-theme="dark"] .wb-desktop-item.tcard:nth-child(3n+1),
+[data-theme="dark"] .wb-desktop-item.tcard:nth-child(3n+2),
+[data-theme="dark"] .wb-desktop-item.tcard:nth-child(3n) {
+  background: var(--ds-surface); border-color: var(--ds-line); box-shadow: var(--ds-sh-sm);
+}
+[data-theme="dark"] .wb-desktop-item.tcard:hover { background: var(--ds-surface-soft); border-color: var(--ds-brand); }
+[data-theme="dark"] .wb-progress-center { background: var(--ds-surface); box-shadow: none; }
+[data-theme="dark"] .wb-progress-center strong { color: var(--ds-text); }
+[data-theme="dark"] .wb-progress-center > span { color: var(--ds-text-3); }
+[data-theme="dark"] .wb-icon-ring .wb-icon-track { stroke: var(--ds-line-strong); }
+[data-theme="dark"] .wb-desktop-name { color: var(--ds-text); }
+[data-theme="dark"] .wb-desktop-stage { color: var(--ds-text-2); }
+[data-theme="dark"] .wb-desktop-meta, [data-theme="dark"] .wb-desktop-group { color: var(--ds-text-3); }
+[data-theme="dark"] .wb-desktop-group { background: var(--ds-surface-soft); }
+[data-theme="dark"] .wb-app-icon { border-color: rgba(255,255,255,.14); box-shadow: none; }
+[data-theme="dark"] .wb-icon-done, [data-theme="dark"] .wb-icon-pin { border-color: var(--ds-surface); }
+[data-theme="dark"] .wb-task-tools button { color: var(--ds-text-3); }
+[data-theme="dark"] .wb-task-tools button:hover { background: var(--ds-surface-soft); color: var(--ds-brand); }
+[data-theme="dark"] .sc-today-pin, [data-theme="dark"] .sc-mini { color: var(--ds-text-3); }
+[data-theme="dark"] .sc-inline { background: var(--ds-surface); border-color: var(--ds-line-strong); color: var(--ds-text); }
+
+/* 分页 / 页脚 */
+[data-theme="dark"] .wb-pagination { border-top-color: var(--ds-line); color: var(--ds-text-3); }
+[data-theme="dark"] .wb-page-buttons button {
+  background: var(--ds-surface); border-color: var(--ds-line); color: var(--ds-text-2);
+}
+[data-theme="dark"] .wb-page-buttons button[aria-current] { color: var(--ds-on-brand-solid); }
+[data-theme="dark"] .wb-footer, [data-theme="dark"] .wb-page-caption { color: var(--ds-text-3); }
+
+/* 弹层：任务窗 / 快捷进度 / 详情弹窗 / 表单 */
+[data-theme="dark"] .wb-task-overlay { background: var(--ds-overlay); }
+[data-theme="dark"] .wb-task-window { background: var(--ds-bg); border-color: var(--ds-line); }
+[data-theme="dark"] .wb-task-windowbar { border-bottom-color: var(--ds-line); color: var(--ds-on-brand-solid); }
+[data-theme="dark"] .wb-quick-progress { background: var(--ds-surface); border-color: var(--ds-line-strong); color: var(--ds-text); }
+[data-theme="dark"] .wb-quick-progress > header { border-bottom-color: var(--ds-line); }
+[data-theme="dark"] .wb-quick-progress > footer { background: var(--ds-surface-soft); border-top-color: var(--ds-line); }
+[data-theme="dark"] .wb-quick-rows > label { border-bottom-color: var(--ds-line); }
+[data-theme="dark"] .wb-quick-rows select, [data-theme="dark"] .sc-task-meta :is(select,input,.btn) {
+  background: var(--ds-surface-soft); border-color: var(--ds-line-strong); color: var(--ds-text);
+}
+[data-theme="dark"] .wb-quick-error, [data-theme="dark"] .sc-error { color: var(--ds-danger); }
+[data-theme="dark"] .modal .mbox, [data-theme="dark"] .mbox { background: var(--ds-surface); color: var(--ds-text); }
+[data-theme="dark"] .mhd, [data-theme="dark"] .mft {
+  background: var(--ds-surface-soft); border-color: var(--ds-line); color: var(--ds-text);
+}
+[data-theme="dark"] .inp, [data-theme="dark"] .mbox :is(input,select,textarea),
+[data-theme="dark"] .orow-rule .inp, [data-theme="dark"] .mbox .orow-rule .osrc,
+[data-theme="dark"] .sc-output textarea, [data-theme="dark"] .sc-next textarea,
+[data-theme="dark"] .sc-task-meta input, [data-theme="dark"] .sc-task-meta select {
+  background: var(--ds-surface); border-color: var(--ds-line-strong); color: var(--ds-text);
+}
+[data-theme="dark"] .inp::placeholder, [data-theme="dark"] .mbox :is(input,textarea)::placeholder { color: var(--ds-text-placeholder); }
+[data-theme="dark"] .mbox .fld > label, [data-theme="dark"] .sc-field > label,
+[data-theme="dark"] .sc-out-head > label { color: var(--ds-text-2); }
+[data-theme="dark"] .sc-statuses button, [data-theme="dark"] .wb-today-habits > button {
+  background: var(--ds-surface-soft); border-color: var(--ds-line); color: var(--ds-text-2);
+}
+[data-theme="dark"] .sc-output, [data-theme="dark"] .sc-task-meta,
+[data-theme="dark"] .sc-keep, [data-theme="dark"] .sc-out-tip { border-color: var(--ds-line); }
+[data-theme="dark"] .sc-keep { background: var(--ds-surface-soft); }
+[data-theme="dark"] .wb-online-step { background: var(--ds-surface-soft); border-color: var(--ds-line-strong); }
+[data-theme="dark"] .wb-online-step button { background: var(--ds-surface); color: var(--ds-text-2); }
+[data-theme="dark"] .wb-online-step b, [data-theme="dark"] .wb-online-note { color: var(--ds-text-2); }
+[data-theme="dark"] .oitem, [data-theme="dark"] .dhd, [data-theme="dark"] .wb-outputs { border-color: var(--ds-line); }
+[data-theme="dark"] .wb-online-note, [data-theme="dark"] .oitem .wb-online-note { color: var(--ds-text-3); }
+/* 历史层用 ID 选择器（#sc-create .orow-rule .osrc 等）写死白底，
+   暗色必须用 !important 压住，否则弹窗里会出现白底黑字。 */
+[data-theme="dark"] .mbox .btn:not(.primary):not(.danger),
+[data-theme="dark"] #sc-create .orow-rule :is(.inp,.osrc),
+[data-theme="dark"] .mbox .orow-rule :is(.inp,.osrc),
+[data-theme="dark"] .mbox .orow-online,
+[data-theme="dark"] .sc-path-row .btn {
+  background: var(--ds-surface) !important;
+  border-color: var(--ds-line-strong) !important;
+  color: var(--ds-text) !important;
+}
+[data-theme="dark"] .mbox .btn.tint {
+  background: var(--ds-brand-soft) !important;
+  border-color: var(--ds-blue-400) !important;
+  color: var(--ds-text) !important;
+}
+[data-theme="dark"] .mbox :is(input,select,textarea)::placeholder {
+  color: var(--ds-text-placeholder) !important;
+}
+
+/* 生活 / 设置页 */
+[data-theme="dark"] .wb-life-progress, [data-theme="dark"] .wb-life-card,
+[data-theme="dark"] .wb-life-section:nth-child(3n+1) .wb-life-card,
+[data-theme="dark"] .wb-life-section:nth-child(3n+2) .wb-life-card,
+[data-theme="dark"] .wb-life-section:nth-child(3n) .wb-life-card,
+[data-theme="dark"] .wb-settings-block, [data-theme="dark"] .wb-settings-grid .wb-group-list > div {
+  background: var(--ds-surface); border-color: var(--ds-line);
+}
+[data-theme="dark"] .wb-life-card h3, [data-theme="dark"] .wb-group-list strong { color: var(--ds-text); }
+[data-theme="dark"] .wb-life-meter, [data-theme="dark"] .wb-habit-history > span {
+  background: var(--ds-surface-soft); color: var(--ds-text-3);
+}
+[data-theme="dark"] .wb-habit-history > span.on { color: var(--ds-brand); background: var(--ds-brand-soft); }
+[data-theme="dark"] .wb-life-label, [data-theme="dark"] .wb-repeat-tag {
+  background: var(--ds-surface-soft); border-color: var(--ds-line); color: var(--ds-text-2);
+}
+[data-theme="dark"] .wb-web-note { background: var(--ds-surface-soft); border-color: var(--ds-line); }
+[data-theme="dark"] .wb-web-note b, [data-theme="dark"] .wb-web-note code { color: var(--ds-text-2); }
+[data-theme="dark"] .wb-empty, [data-theme="dark"] .wb-empty p { color: var(--ds-text-3); }
+[data-theme="dark"] .pick button, [data-theme="dark"] .seg button {
+  background: var(--ds-surface-soft); border-color: var(--ds-line); color: var(--ds-text-2);
+}
+[data-theme="dark"] .pick button.on, [data-theme="dark"] .seg button.on {
+  background: var(--ds-brand-solid); border-color: var(--ds-brand-solid); color: var(--ds-on-brand-solid);
+}
+[data-theme="dark"] .wb-date, [data-theme="dark"] .wb-settings-note { color: var(--ds-text-3); }
+
+/* 暗色下的四档状态：底色用对应语义 bg，文字保持达标 */
+[data-theme="dark"] .wb-chip, [data-theme="dark"] .tag { background: var(--ds-surface-soft); border-color: var(--ds-line); }
+[data-theme="dark"] .wb-life-label.done { background: var(--ds-success-bg); color: var(--ds-success); }
+[data-theme="dark"] .wb-life-action.done { background: var(--ds-success); border-color: var(--ds-success); color: var(--ds-bg); }
+
+/* 减少动态效果：尊重系统设置，与 tokens.css 保持一致 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* ── 结构收敛：统一量纲、文件待补提示、配置入口与空态 ───────────────────── */
+.wb-stat div>span>em { font-style: normal; opacity: .6; margin-left: 3px; font-size: 10px; }
+.wb-file-gap {
+  display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 5px;
+  border-radius: var(--ds-r-xs); font-style: normal; font-size: 10px; line-height: 1.5;
+  background: var(--ds-warning-bg); color: var(--ds-warning);
+  border: 1px solid var(--ds-line); white-space: nowrap;
+}
+.wb-task-state.need-file { color: var(--ds-warning); font-weight: var(--ds-fw-medium); }
+body .wb-hero .wb-iconbtn.is-active,
+body.wb-paged .wb-hero .wb-iconbtn.is-active {
+  background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-text-on-accent);
+}
+.wb-settings-empty {
+  padding: 14px; border: 1px dashed var(--ds-line-strong); border-radius: var(--ds-r-md);
+  background: var(--ds-surface-soft); display: flex; flex-direction: column;
+  align-items: flex-start; gap: 10px;
+}
+.wb-settings-empty p { margin: 0; font-size: var(--ds-fs-meta); line-height: var(--ds-lh-loose); color: var(--ds-text-3); }
+.wb-life-empty {
+  grid-column: 1/-1; padding: 16px; border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-r-md); background: var(--ds-surface-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  font-size: var(--ds-fs-meta); color: var(--ds-text-3);
+}
+.wb-today-habits-empty { color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+[data-theme="dark"] .wb-file-gap { background: var(--ds-warning-bg); color: var(--ds-warning); }
+[data-theme="dark"] .wb-settings-empty,
+[data-theme="dark"] .wb-life-empty { background: var(--ds-surface-soft); border-color: var(--ds-line-strong); color: var(--ds-text-3); }
+[data-theme="dark"] body .wb-hero .wb-iconbtn.is-active { color: var(--ds-bg); }
+
+/* 窄屏：统计条改两行两列，主操作按钮不被压成图标；覆盖 studio.css 的旧窄屏规则 */
+@media (max-width: 600px) {
+  body .wb-stats, body.wb-paged .wb-stats {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 !important;
+  }
+  body .wb-stat, body.wb-paged .wb-stat {
+    min-width: 0; padding: 6px 10px !important; border-right: 0 !important;
+  }
+  body .wb-stat:nth-child(2n+1), body.wb-paged .wb-stat:nth-child(2n+1) {
+    border-right: 1px solid var(--ds-line) !important;
+  }
+  body .wb-stat:nth-child(-n+2), body.wb-paged .wb-stat:nth-child(-n+2) {
+    border-bottom: 1px solid var(--ds-line);
+  }
+  body .wb-toolbar > .wb-today-add, body.wb-paged .wb-toolbar > .wb-today-add {
+    flex: none; width: auto; min-width: 0; max-width: none;
+    height: 34px; min-height: 34px; padding: 0 10px; white-space: nowrap;
+  }
+}
+
+/* ── 第二批：统一表单、回收站、结期重开 ── */
+.sc-out-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sc-out-actions .btn.sm { min-height: 30px; }
+
+.wb-settings-grid > .wb-trash-block { grid-column: 1 / -1; }
+.wb-trash-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; margin-bottom: 12px;
+}
+.wb-trash-row {
+  display: grid; grid-template-columns: 54px minmax(0, 1fr) auto auto;
+  align-items: center; gap: 10px; min-width: 0;
+  padding: 8px 10px; border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md); background: var(--ds-surface-soft);
+}
+.wb-trash-kind { font-size: var(--ds-fs-meta); color: var(--ds-text-3); white-space: nowrap; }
+.wb-trash-title {
+  font-size: 13px; color: var(--ds-text); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.wb-trash-row time {
+  font-size: 11px; color: var(--ds-text-3); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wb-trash-row .btn.sm {
+  min-height: 28px; padding: 3px 9px; font-size: 11px;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.wb-trash-row .btn.sm .wi { width: 12px; height: 12px; }
+[data-theme="dark"] .wb-trash-row { border-color: var(--ds-line); background: var(--ds-surface-soft); }
+/* 历史层的 .btn 写死白底，暗色下文字又被令牌重映射成浅色，页面区按钮会变成浅底浅字。
+   这里统一压回深色表面；弹窗内已有 .mbox 规则，primary/danger 保持原语义色。 */
+[data-theme="dark"] .btn:not(.primary):not(.danger):not(.tint) {
+  background: var(--ds-surface); border-color: var(--ds-line-strong); color: var(--ds-text);
+}
+[data-theme="dark"] .btn:not(.primary):not(.danger):not(.tint):hover {
+  background: var(--ds-surface-soft); border-color: var(--ds-brand); color: var(--ds-text);
+}
+[data-theme="dark"] .btn.tint {
+  background: var(--ds-brand-soft); border-color: var(--ds-blue-400); color: var(--ds-text);
+}
+@media (max-width: 880px) { .wb-trash-list { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .wb-trash-row { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  .wb-trash-row time { display: none; }
+  .sc-out-actions { gap: 6px; }
+}
+
+/* ── 数据备份 ────────────────────────────────────────────────────────────
+   只补描述性版式；区块、按钮、说明文字全部沿用配置页既有组件与语义令牌，
+   亮暗主题自动适配，不在 atelier.css 里另写一套。 */
+.wb-backup-desc { margin: 0 0 16px; font-size: 13px; line-height: 1.8; color: var(--ds-text-2); }
+.wb-backup-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wb-backup-block #wb-backup-status { display: block; margin-top: 12px; }
+.wb-backup-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.wb-backup-compare > div {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 14px 16px; border: 1px solid var(--ds-line);
+  border-radius: 12px; background: var(--ds-surface-soft);
+}
+.wb-backup-compare b { font-size: 13px; color: var(--ds-text); }
+.wb-backup-compare span { font-size: 12px; line-height: 1.7; color: var(--ds-text-2); overflow-wrap: anywhere; }
+@media (max-width: 600px) { .wb-backup-compare { grid-template-columns: 1fr; } }

@@ -103,7 +103,7 @@ struct WorkbenchSettings: View {
             Divider()
             HStack(spacing:8) {
                 ForEach(Array([("通用","gearshape"),("外观","paintpalette"),("数据","externaldrive"),("关于","info.circle")].enumerated()),id:\.offset) { index,item in
-                    Button {prefs.selectedTab=index} label:{Label(item.0,systemImage:item.1).font(.system(size:13,weight:.medium)).frame(maxWidth:.infinity).padding(.vertical,9).background(prefs.selectedTab == index ? Color.accentColor.opacity(0.14) : Color.clear,in:RoundedRectangle(cornerRadius:9)).foregroundStyle(prefs.selectedTab == index ? Color.accentColor : Color.secondary)}.buttonStyle(.plain)
+                    Button {prefs.selectedTab=index} label:{Label(item.0,systemImage:item.1).font(.system(size:13,weight:.medium)).frame(maxWidth:.infinity).padding(.vertical,9).background(prefs.selectedTab == index ? Color.accentColor.opacity(0.14) : Color.clear,in:RoundedRectangle(cornerRadius:8)).foregroundStyle(prefs.selectedTab == index ? Color.accentColor : Color.secondary)}.buttonStyle(.plain)
                 }
             }.padding(.horizontal,22).padding(.top,14)
             Group {
@@ -126,6 +126,7 @@ struct WorkbenchSettings: View {
                         Toggle("减少动画与动态效果",isOn:$prefs.reduceMotion)
                         Toggle("显示页面装饰",isOn:$prefs.decorations)
                         Text("显示设置立即生效。页面仍会遵循系统的「减少动态效果」设置。").font(.caption).foregroundStyle(.secondary)
+                        Text("界面深浅主题：点击页头右上角的月亮 / 太阳图标切换，选择会被记住。").font(.caption).foregroundStyle(.secondary)
                     }
                 }.formStyle(.grouped)
                 } else if prefs.selectedTab == 2 {
@@ -165,6 +166,6 @@ struct WorkbenchSettings: View {
                 }
             }.padding(14)
             if !prefs.message.isEmpty {Divider();Text(prefs.message).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading).padding(14)}
-        }.frame(width:680,height:560).background(Color(nsColor:.windowBackgroundColor)).tint(Color(red:0.05,green:0.57,blue:0.49))
+        }.frame(width:680,height:560).background(Color(nsColor:.windowBackgroundColor)).tint(Color(red:0.235,green:0.373,blue:0.451))  // 品牌石板蓝 #3C5F73，与 Web v2.0 同一色板
     }
 }

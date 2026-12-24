@@ -97,6 +97,9 @@ final class WorkbenchApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKN
         task.executableURL = resources.appendingPathComponent("server/workbench-server")
         task.currentDirectoryURL = dataURL
         var variables = env
+        // 界面随 App 打包进 .app（Resources/），运行时只读包内副本，不再依赖外部 src/web，构成自包含黑盒。
+        // 数据保留在本地 data/（与 .app 同级），由更新器单独保留，不会被新包覆盖。
+        variables["WB_WEB_DIR"] = resources.path
         variables["WB_DATA_DIR"] = dataURL.path
         variables["WB_NO_OPEN"] = "1"
         variables["WB_APP"] = "1"

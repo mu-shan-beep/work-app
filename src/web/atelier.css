@@ -1,0 +1,869 @@
+/* =============================================================================
+   个人工作台 · Atelier 结构层 v2.0 —「柔和中性浅色」
+   2026-11-08
+   -----------------------------------------------------------------------------
+   职责：把「通栏亮蓝页头 + 居中页签 + 108px 圆环图标网格」重排为
+        「左侧固定侧栏 + 右侧内容区 + 紧凑统计 + 列表式任务行」。
+   原则：只重排展示层。全部 id / data-* / 事件委托 / 分页计算 / 四档状态 /
+        产出份数逻辑保持原样，功能零改动。
+   回退：从 app.html 移除本文件引入即可回到上一版视觉（JS 仅新增分组快捷入口）。
+   层叠：本文件必须最后引入；对 studio.css / design-system.css 中带
+        `body.wb-paged` 与 !important 的历史规则使用对等或更高特异性覆盖。
+   ========================================================================== */
+
+:root {
+  --at-side-w: 240px;
+  --at-side-bg: #F0EFE9;
+  --at-pad: 30px;
+  --at-row-h: 68px;
+  --at-row-gap: 8px;
+}
+[data-theme="dark"] { --at-side-bg: #202320; }
+
+/* ── 0. 基底与装饰清理 ─────────────────────────────────────────────────── */
+html, body { background: var(--ds-bg); }
+body {
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh-body);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+/* 青春工作室的花朵／星星／飘带／页头波纹全部撤下 */
+body::before,
+.wb-header-art, .wb-ui-decor, .wb-hero::before, .wb-hero::after,
+.wb-brand-icon { display: none !important; }
+.wb-project-grid, .wb-life-grid, .wb-group-list,
+.wb-output-arc, .wb-quick-progress, .mbox, .wb-task-window { animation: none !important; }
+
+/* ── 1. App Shell：侧栏 + 内容区 ───────────────────────────────────────── */
+#app, body.wb-paged #app { height: 100dvh; min-height: 0; overflow: hidden; }
+.main, body.wb-paged .main {
+  display: grid !important;
+  grid-template-columns: var(--at-side-w) minmax(0, 1fr);
+  grid-template-rows: 100dvh;
+  height: 100dvh; min-height: 0; width: 100%;
+  padding: 0 !important; margin: 0 !important;
+  overflow: hidden;
+  background: var(--ds-bg);
+}
+.main > .wb-hero { grid-column: 1; grid-row: 1; }
+.main > .wb-content, .main > .wrap { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; }
+
+.main > .wb-content, .main > .wrap {
+  height: 100dvh; overflow-y: auto; overflow-x: hidden;
+  padding: 0 var(--at-pad) 0 !important;
+  background: var(--ds-bg);
+  /* 历史层 .wb-content/.wrap 有 margin:0 auto：grid item 会收缩成 fit-content 再居中，
+     导致配置页/生活页只占中间一条。显式拉满第二列。 */
+  margin: 0 !important; max-width: none !important;
+  width: 100% !important; justify-self: stretch !important;
+  box-sizing: border-box;
+  display: flex; flex-direction: column;
+}
+body.wb-paged .main > .wb-content,
+body.wb-paged .main > .wrap { display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── 2. 侧栏 ───────────────────────────────────────────────────────────── */
+.wb-hero, body.wb-paged .wb-hero {
+  height: 100dvh; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  background: var(--at-side-bg) !important;
+  border-right: 1px solid var(--ds-line) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  flex: none !important;
+}
+.wb-hero .wb-hero-inner, body.wb-paged .wb-hero .wb-hero-inner {
+  display: flex; flex-direction: column; align-items: stretch;
+  height: 100%; min-height: 100%; max-width: none;
+  padding: 22px 13px 16px !important;
+  gap: 0;
+}
+/* brandrow 保持 display:contents，让 h1 / headright 与 p / tabs 同为 flex 子项 */
+.wb-brandrow { display: contents; }
+.wb-brandrow h1, body.wb-paged .wb-brandrow h1 {
+  order: 0; display: flex; align-items: center; gap: 9px;
+  margin: 0 0 2px; padding: 0 9px;
+  color: var(--ds-text) !important;
+  font-size: 15px !important; font-weight: var(--ds-fw-semibold);
+  letter-spacing: -.01em; white-space: nowrap;
+}
+.wb-brandrow h1::before {
+  content: ''; width: 22px; height: 22px; flex: none;
+  border-radius: 6px; background: var(--ds-brand-solid);
+  /* 一枚极简折页标记，保持无装饰图 */
+  box-shadow: inset 6px 0 0 rgba(255,255,255,.22);
+}
+.wb-hero p, body.wb-paged .wb-hero p {
+  order: 1; display: block !important;
+  margin: 0 0 22px; padding: 0 9px;
+  color: var(--ds-text-3); font-size: var(--ds-fs-caption);
+  line-height: 1.5;
+}
+
+/* 主导航：纵向，选中态 = 浅底 + 左侧竖条，不再用柠檬黄实底 */
+.wb-tabs, body.wb-paged .wb-tabs {
+  order: 2; display: flex !important; flex-direction: column;
+  flex: none; gap: 3px; margin: 0 0 22px; padding: 0;
+  background: transparent !important; border: 0 !important;
+  border-radius: 0; box-shadow: none !important; backdrop-filter: none;
+}
+.wb-tab, body.wb-paged .wb-tab {
+  position: relative; display: flex !important; align-items: center;
+  justify-content: flex-start; gap: 10px;
+  width: 100%; min-height: 36px; padding: 7px 11px !important;
+  color: var(--ds-text-2) !important;
+  background: transparent !important;
+  border: 0 !important; border-radius: var(--ds-r-sm);
+  font-size: var(--ds-fs-body) !important; font-weight: var(--ds-fw-medium);
+  box-shadow: none !important;
+  transition: background var(--ds-t-fast), color var(--ds-t-fast);
+}
+.wb-tab .wi, body.wb-paged .wb-tab .wi { color: var(--ds-text-3) !important; width: 16px; height: 16px; }
+.wb-tab:hover:not(.selected), body.wb-paged .wb-tab:hover:not(.selected) { background: rgba(60,95,115,.07) !important; color: var(--ds-text) !important; }
+.wb-tab.selected, body.wb-paged .wb-tab.selected {
+  background: var(--ds-brand-soft) !important;
+  color: var(--ds-brand-deep) !important;
+  font-weight: var(--ds-fw-semibold);
+}
+.wb-tab.selected .wi, body.wb-paged .wb-tab.selected .wi { color: var(--ds-brand) !important; }
+.wb-tab.selected::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px;
+  width: 3px; border-radius: 0 2px 2px 0; background: var(--ds-brand);
+}
+
+/* 分组快捷入口（workbenchHeader 新增，仅导航，不改数据） */
+.at-lanes { order: 3; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.at-lanes-label {
+  padding: 12px 11px 5px; color: var(--ds-text-3);
+  font-size: var(--ds-fs-caption); font-weight: var(--ds-fw-semibold);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.at-lane {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; min-height: 30px; padding: 5px 11px;
+  border: 0; border-radius: var(--ds-r-sm); background: transparent;
+  color: var(--ds-text-2); font-family: var(--ds-font); font-size: var(--ds-fs-meta);
+  text-align: left; cursor: pointer;
+  transition: background var(--ds-t-fast), color var(--ds-t-fast);
+}
+.at-lane:hover { background: rgba(60,95,115,.07); color: var(--ds-text); }
+.at-lane > i {
+  width: 7px; height: 7px; flex: none; border-radius: 2px;
+  background: var(--lane-dot, var(--ds-text-3));
+}
+.at-lane > span:last-child { margin-left: auto; color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
+.at-lane.is-active { background: var(--ds-surface) !important; color: var(--ds-text); font-weight: var(--ds-fw-semibold); box-shadow: var(--ds-sh-sm); }
+
+/* 底部工具区 */
+.wb-headright, body.wb-paged .wb-headright {
+  order: 4; display: flex !important; flex-direction: column;
+  align-items: stretch; gap: 10px; min-width: 0;
+  margin-top: auto; padding-top: 16px;
+  border-top: 1px solid var(--ds-line);
+}
+.wb-headtools { display: flex; gap: 6px; order: 0; }
+.wb-iconbtn, body.wb-paged .wb-iconbtn {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--ds-line-strong) !important;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface) !important;
+  color: var(--ds-text-2) !important;
+  cursor: pointer; transition: border-color var(--ds-t-fast), color var(--ds-t-fast);
+}
+.wb-iconbtn:hover, .wb-iconbtn.is-active { border-color: var(--ds-brand) !important; color: var(--ds-brand) !important; }
+.wb-iconbtn .wi { width: 15px; height: 15px; }
+.wb-date, body.wb-paged .wb-date {
+  order: 1; display: block !important; margin: 0;
+  color: var(--ds-text-3) !important; font-size: var(--ds-fs-caption);
+  white-space: nowrap;
+}
+
+/* ── 3. 统计条：四指标紧凑行，去掉大白卡 ──────────────────────────────── */
+body .wb-stats, body.wb-paged .wb-stats {
+  display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 !important; margin: 0 0 2px !important; padding: 16px 0 14px !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: 0 !important; border-bottom: 1px solid var(--ds-line) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  flex: none;
+}
+body .wb-stats .wb-stat, body.wb-paged .wb-stats .wb-stat {
+  display: flex; align-items: center; gap: 10px;
+  min-width: 0; padding: 0 18px !important;
+  background: transparent !important; border: 0 !important;
+  border-right: 1px solid var(--ds-line) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+}
+body .wb-stats .wb-stat:first-child { padding-left: 0 !important; }
+body .wb-stats .wb-stat:last-child { border-right: 0 !important; }
+.wb-stat-icon, body.wb-paged .wb-stat-icon {
+  display: flex !important; align-items: center; justify-content: center;
+  width: 28px !important; height: 28px !important; flex: none;
+  border-radius: var(--ds-r-sm) !important;
+  background: var(--ds-surface-soft) !important;
+  color: var(--ds-brand) !important;
+}
+.wb-stat-icon.green { color: var(--ds-success) !important; background: var(--ds-success-bg) !important; }
+.wb-stat-icon.blue  { color: var(--ds-st-doing) !important; background: var(--ds-st-doing-bg) !important; }
+.wb-stat-icon.amber { color: var(--ds-warning) !important; background: var(--ds-warning-bg) !important; }
+.wb-stat-icon .wi { width: 15px; height: 15px; }
+.wb-stat > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wb-stat b.num, body.wb-paged .wb-stat b.num {
+  color: var(--ds-text) !important; font-size: 21px !important; font-weight: var(--ds-fw-semibold);
+  line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+.wb-stat div > span, body.wb-paged .wb-stat div > span {
+  margin: 0 !important; color: var(--ds-text-3) !important;
+  font-size: var(--ds-fs-caption) !important; white-space: nowrap;
+}
+.wb-stat em { font-style: normal; opacity: .75; margin-left: 2px; }
+
+/* ── 4. 上下文工具栏 ───────────────────────────────────────────────────── */
+.wb-toolbar, body.wb-paged .wb-toolbar {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+  margin: 0 !important; padding: 18px 0 12px !important;
+  flex: none;
+}
+.wb-toolbar > div:first-child { min-width: 0; }
+.wb-toolbar h2, body.wb-paged .wb-toolbar h2 {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  color: var(--ds-text); font-size: 18px !important; font-weight: var(--ds-fw-semibold);
+  letter-spacing: -.01em;
+}
+.wb-toolbar h2 .wi { width: 17px; height: 17px; color: var(--ds-brand); }
+.wb-toolbar-sub, body.wb-paged .wb-toolbar-sub {
+  display: block !important; margin-top: 3px;
+  color: var(--ds-text-3); font-size: var(--ds-fs-meta);
+}
+.wb-tools, body.wb-paged .wb-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-search, body.wb-paged .wb-search {
+  display: flex; align-items: center; gap: 7px;
+  height: 34px; min-height: 34px; padding: 0 10px;
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); color: var(--ds-text-3);
+}
+.wb-search .wi { width: 14px; height: 14px; flex: none; }
+.wb-search input {
+  width: 168px; height: 100%; border: 0; outline: 0; padding: 0;
+  background: transparent; color: var(--ds-text);
+  font-family: var(--ds-font); font-size: var(--ds-fs-body);
+}
+.wb-search input::placeholder { color: var(--ds-text-placeholder); }
+.wb-tools select, body.wb-paged .wb-tools select {
+  height: 34px; min-height: 34px; padding: 0 26px 0 10px;
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); color: var(--ds-text-2);
+  font-family: var(--ds-font); font-size: var(--ds-fs-body);
+}
+.wb-search:focus-within, .wb-tools select:focus {
+  border-color: var(--ds-brand) !important;
+  box-shadow: 0 0 0 3px rgba(60,95,115,.13) !important;
+  outline: none !important;
+}
+/* 主按钮：唯一实底强调 */
+.btn.primary, body.wb-paged .btn.primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; min-height: 34px; padding: 0 13px;
+  border: 1px solid var(--ds-brand-solid) !important;
+  border-radius: var(--ds-r-sm) !important;
+  background: var(--ds-brand-solid) !important;
+  color: var(--ds-on-brand-solid) !important;
+  font-size: var(--ds-fs-body); font-weight: var(--ds-fw-semibold);
+  box-shadow: var(--ds-sh-brand); white-space: nowrap;
+}
+.btn.primary:hover { background: var(--ds-brand-hover) !important; }
+.btn.primary .wi { width: 14px; height: 14px; }
+/* 次要按钮：浅底 + 描边，弹窗内也绝不是纯文字 */
+.btn, body.wb-paged .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 11px;
+  border: 1px solid var(--ds-line-strong) !important;
+  border-radius: var(--ds-r-sm) !important;
+  background: var(--ds-surface) !important;
+  color: var(--ds-text-2) !important;
+  font-family: var(--ds-font); font-size: var(--ds-fs-body);
+  font-weight: var(--ds-fw-medium); white-space: nowrap;
+}
+.btn:hover { border-color: var(--ds-brand) !important; color: var(--ds-brand) !important; }
+.btn.sm { min-height: 28px; padding: 0 9px; font-size: var(--ds-fs-meta); }
+.btn .wi { width: 13px; height: 13px; }
+.wb-text-btn, body.wb-paged .wb-text-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 28px; padding: 0 9px;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface) !important;
+  color: var(--ds-text-2) !important;
+  font-family: var(--ds-font); font-size: var(--ds-fs-meta);
+  white-space: nowrap;
+}
+.wb-text-btn:hover { border-color: var(--ds-brand) !important; color: var(--ds-brand) !important; }
+.wb-text-btn .wi { width: 12px; height: 12px; }
+
+/* ── 5. 分区 / 结果计数 ────────────────────────────────────────────────── */
+.wb-result, body.wb-paged .wb-result {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 0 10px; flex: none; flex-wrap: wrap;
+}
+.wb-task-sections, body.wb-paged .wb-task-sections {
+  display: inline-flex; gap: 3px; padding: 3px;
+  background: var(--ds-surface-soft); border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+}
+.wb-task-sections button, body.wb-paged .wb-task-sections button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 26px; padding: 0 10px;
+  border: 0; border-radius: 5px; background: transparent;
+  color: var(--ds-text-2); font-family: var(--ds-font); font-size: var(--ds-fs-meta);
+  cursor: pointer;
+}
+.wb-task-sections button[aria-pressed="true"] {
+  background: var(--ds-surface); color: var(--ds-text);
+  font-weight: var(--ds-fw-semibold); box-shadow: var(--ds-sh-sm);
+}
+.wb-task-sections button span { color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
+.wb-section-count, body.wb-paged .wb-section-count { color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+
+/* ── 6. 任务列表：单列行式，替代 108px 圆环网格 ───────────────────────── */
+.wb-desktop-page > .wb-project-grid,
+.wb-desktop-page > .cards,
+body.wb-paged .wb-desktop-page > .wb-project-grid,
+body.wb-paged .wb-desktop-page > .cards {
+  --wb-icon-height: var(--at-row-h) !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-rows: var(--at-row-h) !important;
+  align-content: start;
+  gap: var(--at-row-gap) !important;
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
+  padding: 0 0 4px;
+}
+.wb-project-grid > .wb-empty, .cards > .wb-empty { grid-column: 1 / -1; }
+
+/* 行卡：小环 + 主信息 + 今日钉 + 操作，四列栅格 */
+.wb-desktop-item.tcard, body.wb-paged .wb-desktop-item.tcard {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 46px minmax(0, 1fr) 30px auto;
+  grid-template-areas: "ring main pin tools" "ring stage pin tools";
+  grid-template-rows: 1fr 1fr;
+  align-items: center; column-gap: 12px;
+  box-sizing: border-box;
+  width: 100% !important; height: var(--at-row-h) !important;
+  min-height: var(--at-row-h) !important; max-height: var(--at-row-h);
+  margin: 0 !important; padding: 6px 14px !important;
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: var(--ds-r-md) !important;
+  box-shadow: var(--ds-sh-sm) !important;
+  transition: border-color var(--ds-t-fast), box-shadow var(--ds-t-fast);
+}
+.wb-desktop-item.tcard:hover {
+  border-color: var(--ds-blue-300) !important;
+  box-shadow: var(--ds-sh-md) !important;
+}
+.wb-desktop-item.tcard::before {
+  content: ''; position: absolute; left: 0; top: 12px; bottom: 12px;
+  width: 3px; border-radius: 0 2px 2px 0;
+  background: var(--project-color, var(--ds-lane-1)); opacity: .85;
+}
+/* 小号进度环 */
+.wb-progress-icon, body.wb-paged .wb-progress-icon {
+  grid-area: ring; position: relative;
+  display: flex !important; align-items: center; justify-content: center;
+  width: 44px !important; height: 44px !important; margin: 0 !important;
+  padding: 0; border: 0; background: transparent;
+  cursor: pointer; filter: none !important;
+}
+.wb-icon-ring { width: 44px !important; height: 44px !important; display: block; transform: rotate(-90deg); }
+.wb-icon-track { fill: none; stroke: var(--ds-line); stroke-width: 8; }
+.wb-output-arc { fill: none; stroke-width: 8; stroke-linecap: butt; }
+.wb-progress-center, body.wb-paged .wb-progress-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0; pointer-events: none;
+  /* 历史层给圆心写了不透明白底用于 108px 大环内圈，行式小环必须透出 SVG 弧段 */
+  background: transparent !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+}
+.wb-progress-center strong, body.wb-paged .wb-progress-center strong {
+  color: var(--ds-text); font-size: 11px !important; font-weight: var(--ds-fw-semibold);
+  line-height: 1; font-variant-numeric: tabular-nums;
+}
+.wb-progress-center strong small { font-size: 8px; font-weight: var(--ds-fw-medium); }
+.wb-progress-center > span, .wb-ring-category, .wb-icon-pin { display: none !important; }
+/* 主信息 */
+.sc-name-line, body.wb-paged .sc-name-line {
+  grid-area: main; display: flex; align-items: center; gap: 7px; min-width: 0;
+  justify-content: flex-start !important; text-align: left !important;
+}
+.wb-desktop-name, body.wb-paged .wb-desktop-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0; border: 0; background: transparent;
+  color: var(--ds-text); font-family: var(--ds-font);
+  font-size: var(--ds-fs-body-lg); font-weight: var(--ds-fw-semibold);
+  text-align: left; cursor: pointer;
+}
+.wb-desktop-name:hover { color: var(--ds-brand); }
+.wb-repeat-tag, body.wb-paged .wb-repeat-tag {
+  flex: none; padding: 1px 6px; border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-xs); background: var(--ds-surface-soft);
+  color: var(--ds-text-3); font-size: var(--ds-fs-caption);
+}
+/* 行内元信息：分组 + 产出项数，纯展示，不参与任何事件 */
+.at-row-meta {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  color: var(--ds-text-3); font-size: var(--ds-fs-meta); white-space: nowrap;
+}
+.at-row-meta i { font-style: normal; opacity: .55; }
+@media (max-width: 800px) { .at-row-meta { display: none; } }
+.sc-edit-wrap .sc-mini { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--ds-text-3); }
+.sc-edit-wrap .sc-mini:hover { color: var(--ds-brand); }
+.sc-edit-wrap .sc-mini .wi { width: 12px; height: 12px; }
+.wb-desktop-stage, body.wb-paged .wb-desktop-stage {
+  grid-area: stage; display: flex; align-items: center; gap: 6px;
+  justify-content: flex-start !important; text-align: left !important;
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--ds-text-3); font-size: var(--ds-fs-meta);
+  cursor: pointer;
+}
+.wb-desktop-stage .wi { width: 13px; height: 13px; flex: none; }
+.wb-desktop-stage.complete { color: var(--ds-success); }
+.wb-file-gap {
+  flex: none; padding: 1px 6px; border-radius: var(--ds-r-xs);
+  background: var(--ds-warning-bg); color: var(--ds-warning);
+  font-size: var(--ds-fs-caption); font-style: normal; font-weight: var(--ds-fw-semibold);
+}
+/* 今日钉 */
+.sc-today-pin, body.wb-paged .sc-today-pin {
+  grid-area: pin; display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm);
+  background: transparent; color: var(--ds-text-3); cursor: pointer;
+}
+.sc-today-pin .wi { width: 14px; height: 14px; }
+.sc-today-pin.on { border-color: var(--ds-brand); background: var(--ds-brand-soft); color: var(--ds-brand); }
+/* 行内操作：只留图标，保留 aria-label 与 data-* */
+.wb-task-tools, body.wb-paged .wb-task-tools {
+  grid-area: tools; display: flex; align-items: center; gap: 4px;
+}
+.wb-task-tools button, body.wb-paged .wb-task-tools button {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 28px; height: 28px; padding: 0 6px;
+  border: 1px solid transparent; border-radius: var(--ds-r-sm);
+  background: transparent; color: var(--ds-text-3);
+  font-family: var(--ds-font); font-size: 0; cursor: pointer;
+}
+.wb-task-tools button:hover { border-color: var(--ds-line); background: var(--ds-surface-soft); color: var(--ds-brand); }
+.wb-task-tools .wi { width: 14px; height: 14px; flex: none; }
+
+/* ── 7. 空态 / 分页 / 页脚 ────────────────────────────────────────────── */
+.wb-empty, .empty, body.wb-paged .wb-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; width: 100%; min-height: 96px;
+  padding: 20px !important;
+  background: var(--ds-surface) !important;
+  border: 1px dashed var(--ds-line-strong) !important;
+  border-radius: var(--ds-r-md); box-shadow: none !important;
+}
+.wb-empty > span .wi, .wb-empty > span { color: var(--ds-text-3); }
+.wb-empty > span .wi { width: 20px; height: 20px; }
+.wb-empty h2 { margin: 0; color: var(--ds-text); font-size: var(--ds-fs-body-lg); font-weight: var(--ds-fw-semibold); }
+.wb-empty p { margin: 0; color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+.wb-empty .btn, .wb-empty .btn.primary { margin-top: 8px; }
+
+.wb-pagination, body.wb-paged .wb-pagination {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex: none; min-height: 40px; margin: 0; padding: 8px 0;
+  border-top: 1px solid var(--ds-line);
+}
+.wb-page-caption { color: var(--ds-text-3); font-size: var(--ds-fs-caption); }
+.wb-page-buttons { display: flex; gap: 4px; }
+.wb-page-buttons button, body.wb-paged .wb-page-buttons button {
+  min-width: 28px; height: 28px; padding: 0 6px;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); color: var(--ds-text-2);
+  font-family: var(--ds-font); font-size: var(--ds-fs-meta); cursor: pointer;
+}
+.wb-page-buttons button[aria-current="page"] { border-color: var(--ds-brand-solid); background: var(--ds-brand-solid); color: #FFFFFF; }
+.wb-page-buttons button:disabled { opacity: .45; cursor: not-allowed; }
+.wb-footer, body.wb-paged .wb-footer {
+  display: flex; align-items: center; gap: 6px;
+  flex: none; margin-top: auto; padding: 8px 0 12px;
+  border: 0; color: var(--ds-text-3); font-size: var(--ds-fs-caption);
+}
+.wb-footer .wi { width: 12px; height: 12px; }
+.wb-footer button {
+  padding: 0; border: 0; background: transparent;
+  color: var(--ds-brand); font-size: inherit; cursor: pointer;
+}
+
+/* ── 8. 今日打卡 ───────────────────────────────────────────────────────── */
+.wb-today-habits, body.wb-paged .wb-today-habits {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  flex: none; padding: 12px 0 4px; border-top: 1px solid var(--ds-line);
+  color: var(--ds-text-2); font-size: var(--ds-fs-meta);
+}
+.wb-today-habits > button, body.wb-paged .wb-today-habits > button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-full);
+  background: var(--ds-surface); color: var(--ds-text-2);
+  font-family: var(--ds-font); font-size: var(--ds-fs-meta); cursor: pointer;
+}
+.wb-today-habits > button[aria-pressed="true"] { border-color: var(--ds-success); background: var(--ds-success-bg); color: var(--ds-success); }
+.wb-today-habits .wi { width: 13px; height: 13px; }
+.wb-today-habits-empty { color: var(--ds-text-3); }
+
+/* ── 9. 生活清单 ───────────────────────────────────────────────────────── */
+.wb-life-progress {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin: 18px 0 4px; padding: 12px 16px;
+  background: var(--ds-surface); border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md); box-shadow: var(--ds-sh-sm);
+  color: var(--ds-text-3); font-size: var(--ds-fs-meta);
+}
+.wb-life-progress b { color: var(--ds-text); font-size: var(--ds-fs-h3); font-weight: var(--ds-fw-semibold); }
+.wb-life-meter { flex: 1; min-width: 120px; height: 6px; border-radius: 999px; background: var(--ds-surface-soft); overflow: hidden; }
+.wb-life-meter i { display: block; height: 100%; border-radius: 999px; background: var(--ds-brand); }
+.wb-life-section { margin: 22px 0 0; }
+.wb-sectionhead, body.wb-paged .wb-sectionhead {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 10px; flex-wrap: wrap;
+}
+.wb-sectionhead h2 {
+  display: flex; align-items: center; gap: 7px; margin: 0;
+  color: var(--ds-text); font-size: var(--ds-fs-h4); font-weight: var(--ds-fw-semibold);
+}
+.wb-sectionhead h2 .wi { width: 16px; height: 16px; color: var(--ds-brand); }
+.wb-sectionhead h2 span {
+  padding: 1px 7px; border-radius: var(--ds-r-full);
+  background: var(--ds-surface-soft); color: var(--ds-text-3); font-size: var(--ds-fs-caption);
+}
+.wb-sectionhead > div { display: flex; align-items: center; gap: 6px; }
+.wb-life-grid, body.wb-paged .wb-life-grid {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px !important;
+}
+.wb-life-card, body.wb-paged .wb-life-card {
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 132px; padding: 14px !important;
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: var(--ds-r-md) !important;
+  box-shadow: var(--ds-sh-sm) !important;
+}
+.wb-life-card.is-done { background: var(--ds-surface-soft) !important; }
+.wb-life-cardtop { display: flex; align-items: center; justify-content: space-between; color: var(--ds-text-3); }
+.wb-life-number { font-size: var(--ds-fs-caption); font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.wb-life-cardtop .wi { width: 17px; height: 17px; }
+.wb-life-card h3 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ds-text); font-size: var(--ds-fs-body-lg); font-weight: var(--ds-fw-semibold); }
+.wb-life-card h3 .sc-mini { margin-left: auto; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--ds-text-3); }
+.wb-life-card h3 .sc-mini .wi { width: 13px; height: 13px; }
+.wb-life-extra { display: flex; flex-direction: column; gap: 6px; min-height: 34px; }
+.wb-life-meta, .wb-habit-history, .wb-bill-amount { color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+.wb-bill-amount { color: var(--ds-text); font-weight: var(--ds-fw-semibold); }
+.wb-habit-history { display: flex; gap: 4px; }
+.wb-habit-history button {
+  width: 22px; height: 22px; padding: 0;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-xs);
+  background: var(--ds-surface); color: var(--ds-text-3); font-size: var(--ds-fs-caption);
+}
+.wb-habit-history button.on { border-color: var(--ds-success); background: var(--ds-success-bg); color: var(--ds-success); }
+.wb-life-cardfoot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.wb-life-label { color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+.wb-life-label.done { color: var(--ds-success); }
+.wb-life-action {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); color: var(--ds-text-2); cursor: pointer;
+}
+.wb-life-action.done { border-color: var(--ds-success); background: var(--ds-success-bg); color: var(--ds-success); }
+.wb-life-action .wi { width: 14px; height: 14px; }
+.wb-life-empty { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px dashed var(--ds-line-strong); border-radius: var(--ds-r-md); color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+
+/* ── 10. 工作台配置 ────────────────────────────────────────────────────── */
+.wb-settings-grid, body.wb-paged .wb-settings-grid {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px !important; padding-bottom: 20px;
+}
+.wb-settings-block, body.wb-paged .wb-settings-block {
+  padding: 16px !important;
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: var(--ds-r-md) !important;
+  box-shadow: var(--ds-sh-sm) !important;
+}
+.wb-settings-block .wb-sectionhead { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ds-line); }
+.wb-settings-block .wb-sectionhead h2 { font-size: var(--ds-fs-body-lg); }
+.wb-group-list, body.wb-paged .wb-group-list { display: flex; flex-direction: column; gap: 6px; }
+.wb-group-list > div { display: flex; align-items: center; gap: 6px; }
+.wb-group-list > div > button:first-child {
+  display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
+  min-height: 40px; padding: 6px 9px;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); text-align: left; cursor: pointer;
+}
+.wb-group-list > div > button:first-child:hover { border-color: var(--ds-brand); }
+.wb-group-list strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-text); font-size: var(--ds-fs-body); font-weight: var(--ds-fw-semibold); }
+.wb-group-list > div > button:first-child > span:last-child { margin-left: auto; flex: none; color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+.wb-group-icon { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: none; border-radius: var(--ds-r-sm); background: var(--ds-surface-soft); color: var(--project-color, var(--ds-brand)); }
+.wb-group-icon .wi { width: 14px; height: 14px; }
+.wb-settings-empty { padding: 14px; border: 1px dashed var(--ds-line-strong); border-radius: var(--ds-r-sm); color: var(--ds-text-3); font-size: var(--ds-fs-meta); }
+.wb-settings-empty p { margin: 0 0 8px; }
+.wb-settings-note { display: block; margin-top: 10px; color: var(--ds-text-3); font-size: var(--ds-fs-caption); line-height: 1.6; }
+.wb-trash-block { grid-column: 1 / -1; }
+.wb-trash-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow: auto; }
+.wb-trash-row { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); background: var(--ds-surface); font-size: var(--ds-fs-meta); }
+.wb-trash-kind { flex: none; padding: 1px 6px; border-radius: var(--ds-r-xs); background: var(--ds-surface-soft); color: var(--ds-text-3); font-size: var(--ds-fs-caption); }
+.wb-trash-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-text); }
+.wb-trash-row time { flex: none; color: var(--ds-text-3); font-size: var(--ds-fs-caption); }
+
+/* ── 11. 弹窗 / 遮罩 / 快捷面板 ───────────────────────────────────────── */
+.modal, .wb-task-overlay { background: var(--ds-overlay) !important; backdrop-filter: blur(2px); }
+.mbox, .wb-task-window, body.wb-paged .mbox {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: var(--ds-r-lg) !important;
+  box-shadow: var(--ds-sh-lg) !important;
+  color: var(--ds-text);
+}
+.mhd, .wb-task-windowbar, body.wb-paged .mhd {
+  background: var(--ds-surface) !important;
+  border-bottom: 1px solid var(--ds-line) !important;
+  color: var(--ds-text); font-weight: var(--ds-fw-semibold);
+}
+.mhd h2, #wb-detail-title { color: var(--ds-text); font-size: var(--ds-fs-h4); font-weight: var(--ds-fw-semibold); }
+.mbd, #wb-task-content { background: var(--ds-surface) !important; color: var(--ds-text); }
+.mft, body.wb-paged .mft { background: var(--ds-surface-soft) !important; border-top: 1px solid var(--ds-line) !important; }
+.mhd .x, [data-close-task] {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm);
+  background: var(--ds-surface); color: var(--ds-text-2); cursor: pointer;
+}
+.inp, input.inp, select.inp, textarea.inp, .mbd input, .mbd select, .mbd textarea,
+#wb-task-content input, #wb-task-content select, #wb-task-content textarea {
+  box-sizing: border-box; min-height: var(--ds-h-form); padding: 0 10px;
+  border: 1px solid var(--ds-line-strong) !important;
+  border-radius: var(--ds-r-sm) !important;
+  background: var(--ds-surface) !important; color: var(--ds-text) !important;
+  font-family: var(--ds-font); font-size: var(--ds-fs-body);
+}
+.mbd input:focus, .mbd select:focus, .inp:focus, #wb-task-content input:focus {
+  outline: none !important; border-color: var(--ds-brand) !important;
+  box-shadow: 0 0 0 3px rgba(60,95,115,.13) !important;
+}
+.mbd label, .sc-field label, #wb-task-content label { color: var(--ds-text-2); font-size: var(--ds-fs-meta); font-weight: var(--ds-fw-semibold); }
+.oitem, .wb-outputs { border-color: var(--ds-line) !important; background: var(--ds-surface) !important; }
+.oitem { border: 1px solid var(--ds-line); border-radius: var(--ds-r-sm); }
+.subtle, .wb-online-note, .oitem .wb-online-note { color: var(--ds-text-3) !important; }
+.wb-quick-progress, .ctx, .pop {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: var(--ds-r-md) !important;
+  box-shadow: var(--ds-sh-lg) !important;
+  color: var(--ds-text);
+}
+.wb-quick-progress button, .ctx button, .pop button { color: var(--ds-text-2); }
+.toast {
+  background: #2A2D2B !important; color: #FFFFFF !important;
+  border-radius: var(--ds-r-md) !important; box-shadow: var(--ds-sh-lg) !important;
+}
+/* 四档状态色（颜色 + 线型仍为双通道） */
+.arc-todo    { stroke: var(--ds-st-todo) !important; }
+.arc-doing   { stroke: var(--ds-st-doing) !important; }
+.arc-confirm { stroke: var(--ds-st-confirm) !important; }
+.arc-done    { stroke: var(--ds-st-done) !important; }
+[data-output-state="todo"] { stroke: var(--ds-st-todo) !important; }
+[data-output-state="doing"] { stroke: var(--ds-st-doing) !important; }
+[data-output-state="confirm"] { stroke: var(--ds-st-confirm) !important; }
+[data-output-state="done"] { stroke: var(--ds-st-done) !important; }
+
+/* 焦点：亮底品牌蓝 2px，实心底白 2px；输入框只留一圈 */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-focus) !important;
+  outline-offset: 2px;
+}
+.btn.primary:focus-visible, .wb-tab.selected:focus-visible { outline-color: var(--ds-focus-on-brand) !important; }
+.inp:focus-visible, .wb-search input:focus-visible, .mbd input:focus-visible { outline: none !important; }
+
+/* ── 12. 暗色覆盖（压过 design-system.css 中的历史硬编码） ─────────────── */
+[data-theme="dark"] body, [data-theme="dark"] .main { background: var(--ds-bg) !important; }
+[data-theme="dark"] .wb-hero { --at-side-bg: #202320; }
+/* design-system.css 用 [data-theme=dark] body.wb-paged .wb-stats 写死了实底，
+   这里以同等特异性 + 后加载压回透明，避免暗色下出现一条突兀的横向色带 */
+[data-theme="dark"] body .wb-stats,
+[data-theme="dark"] body.wb-paged .wb-stats {
+  background: transparent !important; border: 0 !important;
+  border-bottom: 1px solid var(--ds-line) !important; box-shadow: none !important;
+}
+[data-theme="dark"] .wb-stat-icon { background: var(--ds-surface-soft) !important; }
+[data-theme="dark"] .wb-tab.selected,
+[data-theme="dark"] body.wb-paged .wb-tab.selected { background: var(--ds-brand-soft) !important; color: var(--ds-brand) !important; }
+[data-theme="dark"] .wb-iconbtn { background: var(--ds-surface) !important; }
+[data-theme="dark"] .wb-task-sections button[aria-pressed="true"] { background: var(--ds-surface) !important; color: var(--ds-text) !important; }
+[data-theme="dark"] .wb-desktop-item.tcard,
+[data-theme="dark"] .wb-life-card,
+[data-theme="dark"] .wb-settings-block,
+[data-theme="dark"] .wb-empty,
+[data-theme="dark"] .wb-life-progress { background: var(--ds-surface) !important; border-color: var(--ds-line) !important; }
+[data-theme="dark"] .wb-group-list > div > button:first-child,
+[data-theme="dark"] .wb-trash-row,
+[data-theme="dark"] .wb-page-buttons button,
+[data-theme="dark"] .wb-today-habits > button,
+[data-theme="dark"] .wb-life-action,
+[data-theme="dark"] .sc-today-pin,
+[data-theme="dark"] .mhd .x { background: var(--ds-surface) !important; border-color: var(--ds-line) !important; color: var(--ds-text-2) !important; }
+[data-theme="dark"] .wb-search,
+[data-theme="dark"] .wb-tools select,
+[data-theme="dark"] .inp,
+[data-theme="dark"] .mbd input,
+[data-theme="dark"] .mbd select,
+[data-theme="dark"] #wb-task-content input,
+[data-theme="dark"] #wb-task-content select { background: var(--ds-surface) !important; border-color: var(--ds-line-strong) !important; color: var(--ds-text) !important; }
+[data-theme="dark"] .btn,
+[data-theme="dark"] .wb-text-btn,
+[data-theme="dark"] .wb-page-buttons button { background: var(--ds-surface) !important; color: var(--ds-text-2) !important; }
+[data-theme="dark"] .btn.primary { background: var(--ds-brand-solid) !important; color: #FFFFFF !important; border-color: var(--ds-brand-solid) !important; }
+[data-theme="dark"] .wb-icon-track { stroke: var(--ds-line); }
+[data-theme="dark"] .wb-page-buttons button[aria-current="page"] { background: var(--ds-brand-solid) !important; color: #FFFFFF !important; }
+
+/* ── 13. 响应式：侧栏 → 顶部条 ────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  :root { --at-side-w: 210px; --at-pad: 20px; }
+  .wb-search input { width: 130px; }
+}
+@media (max-width: 800px) {
+  :root { --at-side-w: 100%; --at-pad: 16px; --at-row-h: 72px; }
+  .main, body.wb-paged .main { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; }
+  .main > .wb-hero { grid-column: 1; grid-row: 1; }
+  .main > .wb-content, .main > .wrap { grid-column: 1; grid-row: 2; height: auto; max-height: none; }
+  .wb-hero, body.wb-paged .wb-hero { height: auto !important; overflow: visible; border-right: 0 !important; border-bottom: 1px solid var(--ds-line) !important; }
+  .wb-hero .wb-hero-inner, body.wb-paged .wb-hero .wb-hero-inner {
+    flex-direction: row; align-items: center; flex-wrap: wrap;
+    height: auto; min-height: 0; padding: 9px 14px !important; gap: 8px;
+  }
+  .wb-brandrow h1, body.wb-paged .wb-brandrow h1 { order: 0; margin: 0; font-size: 14px !important; }
+  /* 用足够特异性压过基础层里 body.wb-paged .wb-hero p 的 display:block */
+  body .wb-hero p, body.wb-paged .wb-hero p, .at-lanes { display: none !important; }
+  .wb-tabs, body.wb-paged .wb-tabs { order: 1; flex-direction: row; flex: 1 1 auto; margin: 0; gap: 3px; }
+  .wb-tab, body.wb-paged .wb-tab { width: auto; min-height: 30px; padding: 5px 9px !important; font-size: var(--ds-fs-meta) !important; }
+  .wb-tab.selected::before { display: none; }
+  .wb-headright, body.wb-paged .wb-headright {
+    order: 2; flex-direction: row; align-items: center; gap: 6px;
+    margin: 0; padding: 0; border: 0;
+  }
+  .wb-settings-grid, body.wb-paged .wb-settings-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .wb-trash-block { grid-column: auto; }
+  body .wb-stats, body.wb-paged .wb-stats { padding: 12px 0 !important; }
+  body .wb-stats .wb-stat { padding: 0 10px !important; gap: 6px; }
+  .wb-stat b.num { font-size: 18px !important; }
+  .wb-toolbar, body.wb-paged .wb-toolbar { padding: 14px 0 10px !important; }
+  .wb-desktop-item.tcard, body.wb-paged .wb-desktop-item.tcard { grid-template-columns: 42px minmax(0, 1fr) 28px auto; column-gap: 8px; padding: 6px 10px !important; }
+}
+@media (max-width: 520px) {
+  :root { --at-pad: 12px; --at-row-h: 76px; }
+  .wb-hero .wb-hero-inner, body.wb-paged .wb-hero .wb-hero-inner { padding: 8px 10px !important; }
+  .wb-brandrow h1 { padding: 0; font-size: 13px !important; }
+  .wb-brandrow h1::before { width: 18px; height: 18px; }
+  .wb-tab .wi { display: none; }
+  .wb-headtools { gap: 4px; }
+  .wb-iconbtn { width: 28px; height: 28px; }
+  body .wb-stats, body.wb-paged .wb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px !important; }
+  body .wb-stats .wb-stat:nth-child(2) { border-right: 0 !important; }
+  body .wb-stats .wb-stat:nth-child(3) { padding-left: 0 !important; }
+  .wb-tools { width: 100%; }
+  .wb-search { flex: 1; }
+  .wb-search input { width: 100%; }
+  .wb-life-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .wb-desktop-item.tcard, body.wb-paged .wb-desktop-item.tcard { grid-template-columns: 40px minmax(0, 1fr) 26px; grid-template-areas: "ring main pin" "ring stage pin"; }
+  .wb-task-tools { display: none !important; }  /* 窄屏用右键快捷菜单与详情弹窗 */
+  .wb-toolbar h2, body.wb-paged .wb-toolbar h2 { font-size: 16px !important; }
+}
+
+/* ── 14. 动效与减少动态效果 ────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .wb-desktop-item.tcard, .wb-life-card, .wb-settings-block { transition: border-color var(--ds-t-fast), box-shadow var(--ds-t-fast), transform var(--ds-t-fast); }
+  .wb-tab, .btn, .wb-iconbtn, .at-lane { transition: background var(--ds-t-fast), color var(--ds-t-fast), border-color var(--ds-t-fast); }
+}
+
+/* ── 15. UI 精修：详情弹窗内边距 / 列表与侧栏节奏 ──────────────────────────
+   目标：修掉「详情弹窗内边距不足、产出行偏挤」；同时把统计条、侧栏分组、
+        任务行操作区收得更紧，整体更紧凑又有呼吸感（大气）。仅调展示层。 */
+@media (min-width: 801px) {
+  /* 详情弹窗整体内边距：从 20px 提到 22/24，消除贴边感 */
+  #wb-task-content > .wrap { padding: 22px 24px 24px !important; }
+
+  /* 标题卡：拉开 标题 / 元信息 / 进度 / 操作 的纵向节奏 */
+  #wb-task-content .dhd { padding: 20px 24px !important; }
+  #wb-task-content .dhd h1 { font-size: 24px !important; line-height: 1.3; letter-spacing: -.01em; }
+  #wb-task-content .dhd .mt {
+    margin-top: 11px; color: var(--ds-text-3);
+    font-size: 13px; line-height: 1.6; letter-spacing: .01em;
+  }
+  #wb-task-content .dhd .bar {
+    margin-top: 14px; height: 6px; border-radius: 999px;
+    background: var(--ds-surface-soft); overflow: hidden;
+  }
+  #wb-task-content .dhd .bar i {
+    display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--ds-brand), var(--ds-blue-400));
+  }
+  #wb-task-content .dhd .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  #wb-task-content .dhd .acts .btn, #wb-task-content .dhd .acts .sel { margin: 0; }
+
+  /* 产出清单：行与行之间留间距，每行内边距与列间距放大，状态文字与文件清晰分开 */
+  #wb-task-content .olist { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 4px; }
+  #wb-task-content .oitem {
+    padding: 13px 18px !important; gap: 16px !important;
+    border-radius: var(--ds-r-md) !important; align-items: center;
+  }
+  #wb-task-content .oitem .nm { min-width: 150px; flex: none; font-size: 14px; }
+  #wb-task-content .wb-task-state { flex: none; min-width: 76px; margin-right: 2px; }
+  #wb-task-content .oitem .files { flex: 1 1 160px; min-width: 120px; }
+  /* 右簇：计数固定占位宽度（need<=1 时文字为空但仍占 44px），files 的 flex 把整簇统一推到右侧，跨行对齐 */
+  #wb-task-content .oitem .need.num,
+  #wb-task-content .oitem .wb-online-step { flex: none; min-width: 44px; text-align: right; }
+  #wb-task-content .oitem .note-b { flex: none; }
+  #wb-task-content .oitem .o-x { flex: none; }
+  /* 「新增产出项」行：去掉边框，居中成一条轻按钮 */
+  #wb-task-content .olist > .oitem:last-child {
+    display: flex !important; justify-content: center; gap: 0 !important;
+    border: 0 !important; background: transparent !important; padding: 10px 0 0 !important;
+  }
+
+  /* 底部「后续安排」：不要贴着弹窗下边缘 */
+  #wb-task-content .nextbox { margin-top: 24px; padding-bottom: 4px; }
+  #wb-task-content .nextbox textarea { min-height: 64px; padding: 10px 12px; line-height: 1.6; }
+
+  /* 统计条：每格左右内边距 18→15，收紧松散的横向留白 */
+  body .wb-stats .wb-stat { padding: 0 15px !important; }
+  body .wb-stats .wb-stat:first-child { padding-left: 0 !important; }
+
+  /* 侧栏分组：用细分隔线 + 上间距强化「工作分组 / 生活分组」边界 */
+  .at-lanes-label:not(:first-child) {
+    margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--ds-line);
+  }
+  .at-lanes-label:first-child { margin-top: 14px; padding-top: 0; }
+  .at-lane { padding: 6px 11px; }
+
+  /* 侧栏底部工具：加大与底边及上方条目组的内边距，去掉贴边感 */
+  .wb-hero .wb-hero-inner, body.wb-paged .wb-hero .wb-hero-inner { padding: 22px 13px 28px !important; }
+  .wb-headright, body.wb-paged .wb-headright { padding-top: 18px !important; }
+
+  /* 任务行：操作图标拉开间距、卡片右侧多留内边距，远离贴边 */
+  .wb-desktop-item.tcard, body.wb-paged .wb-desktop-item.tcard { padding: 6px 16px !important; }
+  .wb-task-tools, body.wb-paged .wb-task-tools { gap: 6px; }
+  .wb-task-tools button, body.wb-paged .wb-task-tools button { min-width: 30px; }
+
+  /* 工具栏：标题与筛选标签之间略收，整体更紧凑 */
+  .wb-toolbar, body.wb-paged .wb-toolbar { padding: 18px 0 10px !important; }
+  .wb-result, body.wb-paged .wb-result { margin: 0 0 8px; }
+}

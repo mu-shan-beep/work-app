@@ -14,8 +14,8 @@
   --line-2:#D8D1C0;
   --ink:#1D1A15;
   --ink-2:#57524A;
-  --ink-3:#8A8377;
-  --ink-4:#B4ADA0;
+  --ink-3:var(--ds-text-placeholder);
+  --ink-4:var(--ds-text-placeholder);
   --brand:#D95F35;
   --brand-d:#B94A24;
   --brand-bg:#FCEDE5;
@@ -23,7 +23,7 @@
   --ok-bg:#E6F4EC;
   --doing:#2C6BC9;
   --doing-bg:#E9F1FC;
-  --wait:#B07000;
+  --wait:var(--ds-warning);
   --wait-bg:#FAEFD6;
   --r:14px;
   --sh:0 1px 2px rgba(45,38,26,.05),0 2px 8px rgba(45,38,26,.04);
@@ -95,7 +95,7 @@ input,select{font-family:inherit;font-size:inherit;color:inherit}
 .btn.wide{width:100%}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 .btn.primary:hover{background:var(--brand-d);border-color:var(--brand-d);color:#fff}
-.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn:disabled{opacity:.55;cursor:default}
 
 /* ══════════════ 主区 ══════════════ */
@@ -340,7 +340,7 @@ input,select{font-family:inherit;font-size:inherit;color:inherit}
   border:1.5px solid transparent;
 }
 .oitem .sd:hover{transform:scale(1.16)}
-.oitem .nm{font-size:13px;font-weight:500;width:84px;flex:none}
+.oitem .nm{font-size:13px;font-weight:500;width:96px;flex:none}
 .oitem .files{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .oitem .fl{
   font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;overflow:hidden;
@@ -511,9 +511,13 @@ select.inp{cursor:pointer;appearance:none;background-image:linear-gradient(45deg
 .sw button:hover{transform:scale(1.1)}
 .sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff inset}
 
-.orow{display:grid;grid-template-columns:1fr 80px 1fr 24px;gap:6px;align-items:center;margin-bottom:6px}
-.orow .x{width:24px;height:24px;border-radius:6px;color:var(--ink-4);font-size:12px;display:flex;align-items:center;justify-content:center}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr) 24px;gap:6px;align-items:center;margin-bottom:6px}
+.orow.slim{grid-template-columns:minmax(0,1fr) 104px 44px minmax(0,1.12fr) 24px}
+.orow .x{width:24px;height:24px;border-radius:6px;color:var(--ink-3);font-size:12px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;cursor:pointer}
+.orow .x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .orow .x:hover{background:#FDECEA;color:#B42318}
+.orow .x:disabled{opacity:.26;cursor:default;background:transparent;color:var(--ink-4)}
+.orow-need{text-align:right;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .btn.danger{color:#B42318;border-color:#EBC9C4}
 .btn.danger:hover{background:#FDECEA;border-color:#D89C93;color:#9A1B12}
 .btn.sm{padding:5px 9px;font-size:11.5px;border-radius:7px}
@@ -540,7 +544,7 @@ select.inp{cursor:pointer;appearance:none;background-image:linear-gradient(45deg
   border-radius:7px;cursor:pointer;text-align:left;width:100%;
 }
 .pkrow:hover{background:var(--soft);color:var(--ink)}
-.pkrow svg{width:14px;height:14px;stroke:var(--wait);fill:none;stroke-width:1.7;stroke-linejoin:round;flex:none}
+.pkrow svg{width:14px;height:14px;stroke:var(--wait);fill:none;stroke-width:1.8;stroke-linejoin:round;flex:none}
 .pkrow.up svg{stroke:var(--ink-3)}
 .pkft{padding:11px 16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;background:var(--soft);flex:none}
 .pkft .sp{margin-left:auto}
@@ -605,16 +609,32 @@ body.dragging .ritem.on{border-style:dashed}
   .scrim.on{display:block}
 }
 </style>
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/workbench.css">
 <link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/design-system.css">
+<link rel="stylesheet" href="/atelier.css">
+<script>
+/* 主题在首屏绘制前就绪：默认浅色保持现有观感，手动切换后记住选择；
+   ?theme=dark 只用于预览校验，不写入用户偏好。 */
+(function () {
+  var q = '', saved = '';
+  try {
+    q = new URLSearchParams(location.search).get('theme') || '';
+    saved = localStorage.getItem('wb_theme') || '';
+  } catch (e) {}
+  document.documentElement.setAttribute('data-theme',
+    (saved || q) === 'dark' ? 'dark' : 'light');
+})();
+</script>
 </head>
 <body>
 <div id="app">
-  <button id="btnSync" hidden>按文件重新同步</button>
+  <button id="btnSync" hidden>按文件重新核对</button>
   <main class="main" id="main"></main>
 </div>
 <div class="pop" id="pop">
-  <textarea id="popText" placeholder="写一句备注：卡在哪、等谁确认…"></textarea>
+  <textarea id="popText" placeholder="补充备注：当前阻塞项、待确认事项…"></textarea>
   <div class="row">
     <button class="no" id="popCancel">取消</button>
     <button class="ok" id="popSave">保存</button>
@@ -638,19 +658,23 @@ body.dragging .ritem.on{border-style:dashed}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* 分组颜色只登记槽位，色值由 tokens.css 统一提供；不再在 JS 里写死 hex */
 const LANE_C = {
-  lesson:'#6B5CF6', order:'#4382DF', comic:'#0DB78E', story:'#DE9A26',
-  interactive:'#9560F1', health:'#0BA681', money:'#E19A28', learn:'#6B5CF6', family:'#C16AA2'
+  lesson:'var(--ds-lane-1)', order:'var(--ds-lane-2)', comic:'var(--ds-lane-3)', story:'var(--ds-lane-4)',
+  interactive:'var(--ds-lane-5)', health:'var(--ds-lane-6)', money:'var(--ds-lane-7)', learn:'var(--ds-lane-8)', family:'var(--ds-lane-1)'
 };
 const ST = {
   todo:   {t:'未开始'},
   doing:  {t:'进行中'},
   confirm:{t:'待确认'},
-  done:   {t:'完成'}
+  done:   {t:'已完成'}
 };
+/* 重复任务：只做标记与今日常驻；不自动派生新任务，期数由使用者在任务上手动结期 */
+const REPEAT_LABEL = { weekly:'每周', monthly:'每月', ongoing:'长期' };
+const isRecurring = t => !!(t && t.repeat && t.repeat !== 'once');
 const NEXT_ST = {todo:'doing', doing:'confirm', confirm:'done', done:'todo'};
 
-const S = { lanes: [], presets: [], tasks: [], life: [], route: { view: 'overview', id: null },
+const S = { lanes: [], presets: [], tasks: [], life: [], trash: [], route: { view: 'today', id: null },
             laneMode: localStorage.getItem('wb_lane_mode') === 'kanban' ? 'kanban' : 'card' };
 
 async function api(p, b) {
@@ -665,10 +689,15 @@ async function api(p, b) {
   return data;
 }
 
-const PALETTE = ['#D95F35','#2C6BC9','#7C5CD6','#C4761A','#0E8A7E','#15803D','#B07000','#C2337E','#6D4EC4','#4B5563'];
+const PALETTE = Array.from({length:8}, (_,i) => `var(--ds-lane-${i+1})`);
 function laneColor(id) {
   const l = S.lanes.find(x => x.id === id);
-  return (l && l.accent) || LANE_C[id] || '#6B5CF6';
+  let c = (l && l.accent) || LANE_C[id] || PALETTE[0];
+  /* 三条生活分组曾共用同一个 accent；只在渲染层按槽位拆开，不改写录入的数据 */
+  if (l && l.accent && S.lanes.filter(x => x.accent === l.accent).length > 1) {
+    c = PALETTE[Math.max(0, S.lanes.indexOf(l)) % PALETTE.length];
+  }
+  return c;
 }
 
 let toastTimer = null;
@@ -736,9 +765,9 @@ function renderOverview() { renderWorkPage(); }
 
 /* ══════════ 泳道 ══════════ */
 const KCOLS = [
-  { st:'todo',    t:'未开始', c:'#B4ADA0' },
+  { st:'todo',    t:'未开始', c:'var(--ds-text-placeholder)' },
   { st:'doing',   t:'进行中', c:'#2C6BC9' },
-  { st:'confirm', t:'待确认', c:'#B07000' },
+  { st:'confirm', t:'待确认', c:'var(--ds-warning)' },
   { st:'done',    t:'已完成', c:'#15803D' }
 ];
 
@@ -749,12 +778,12 @@ function renderLane(lid) {
   let h = `<div class="wrap"><div class="page-hd">
       <button class="back" data-go="overview"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
       <div><h1>${esc(l.name)}</h1>
-        <div class="sub">${isLife ? '生活 · ' + (l.model==='habit'?'打卡看连续':(l.model==='bill'?'账单到期':'想做就划掉')) : (l.outputs||[]).map(o=>o.name).join(' · ')}</div>
+        <div class="sub">${isLife ? '生活 · ' + (l.model==='habit'?'每日打卡':(l.model==='bill'?'账期管理':'完成即标记')) : (l.outputs||[]).map(o=>o.name).join(' · ')}</div>
       </div>
       ${isLife
-        ? `<button class="btn sm" data-newlife="${lid}">＋ 新建条目</button>`
+        ? `<button class="btn sm" data-newlife="${lid}">＋ 新增条目</button>`
         : `<button class="btn sm" data-newtask="${lid}">＋ 新建任务</button>`}
-      <button class="btn sm" data-laneset="${lid}" title="改名字、颜色、产出清单">设置</button>
+      <button class="btn sm" data-laneset="${lid}" title="调整名称、标识色与产出清单">设置</button>
       ${isLife ? '' : `<div class="seg">
         <button class="${S.laneMode==='card'?'on':''}" data-lmode="card">卡片</button>
         <button class="${S.laneMode==='kanban'?'on':''}" data-lmode="kanban">看板</button>
@@ -766,9 +795,9 @@ function renderLane(lid) {
   } else {
     const ts = tasksIn(lid);
     if (!ts.length) {
-      h += `<div class="empty" style="padding:30px">这条线还没有任务<br>
-        <button class="btn sm" data-newtask="${lid}" style="margin-top:12px">＋ 新建第一个任务</button><br>
-        <span style="font-size:11px;color:var(--ink-4)">也可以从别的分组拖一个过来</span></div>`;
+      h += `<div class="empty" style="padding:30px">该分组下暂无任务<br>
+        <button class="btn sm" data-newtask="${lid}" style="margin-top:12px">＋ 创建首个任务</button><br>
+        <span style="font-size:11px;color:var(--ink-4)">亦可从其他分组拖入任务</span></div>`;
     } else if (S.laneMode === 'kanban') {
       h += renderKanban(lid, ts);
     } else {
@@ -796,22 +825,22 @@ function renderKanban(lid, ts) {
         <div class="bar"><i class="${p===100?'g':''}" style="width:${p}%"></i></div>
       </div>`;
     }).join('');
-    if (!arr.length) h += `<div class="kempty">拖到这里</div>`;
+    if (!arr.length) h += `<div class="kempty">拖放至此处</div>`;
     h += `</div>`;
   });
-  h += `</div><div class="subtle" style="margin-top:10px">把卡片拖到另一栏，整件事下的所有产出会一起改成那个状态。</div>`;
+  h += `</div><div class="subtle" style="margin-top:10px">将卡片拖至其他状态栏，该任务下的全部产出将同步更新。</div>`;
   return h;
 }
 
 function renderLifeLane(l) {
   const items=S.life.filter(i=>i.lane===l.id);
-  return items.length ? '<div class="wb-life-grid">'+items.map(wbLifeCard).join('')+'</div>' : wbEmpty('这个分组还没有记录','从一件想做的小事开始。',`<button class="btn primary" data-newlife="${esc(l.id)}">＋ 新建条目</button>`);
+  return items.length ? '<div class="wb-life-grid">'+items.map(wbLifeCard).join('')+'</div>' : wbEmpty('该分组下暂无记录','从一件待办事项开始记录。',`<button class="btn primary" data-newlife="${esc(l.id)}">＋ 新增条目</button>`);
 }
 
 /* ══════════ 任务详情 ══════════ */
 function renderTask(tid, target = $('#main')) {
   const t = S.tasks.find(x => x.id === tid);
-  if (!t) { S.route = {view:'overview', id:null}; return render(); }
+  if (!t) { S.route = {view:'today', id:null}; return render(); }
   const p = pct(t);
   const lanes = S.lanes.filter(l => l.kind === 'work');
 
@@ -821,48 +850,57 @@ function renderTask(tid, target = $('#main')) {
     </div>
     <div class="dhd">
       <h1>${esc(t.title)}</h1>
-      <div class="mt">${esc(t.meta || '')} · ${doneN(t)}/${totalN(t)} 项完成 · ${p}%</div>
+      <div class="mt">${esc(t.meta || '')} · ${doneN(t)}/${totalN(t)} 项完成 · ${p}%${isRecurring(t) ? ` · ${REPEAT_LABEL[t.repeat]||'长期'}任务` : ''}${(t._history||[]).length ? ` · 已结期 ${t._history.length} 期` : ''}</div>
       <div class="bar" style="margin-top:10px;height:4px"><i class="${p===100?'g':''}" style="width:${p}%"></i></div>
       <div class="acts">
         <button class="btn" data-open="${esc(t.path||'')}">
           <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-          打开文件夹</button>
-        <button class="btn ${t.today?'primary':''}" data-pin="${t.id}">${t.today?'已加入今天':'加入今天'}</button>
+          打开所在文件夹</button>
+        <button class="btn ${t.today?'primary':''}" data-pin="${t.id}">${t.today?'已纳入今日':'纳入今日'}</button>
         <select class="sel" data-move="${t.id}" title="改归类">
           ${lanes.map(l => `<option value="${l.id}" ${l.id===t.lane?'selected':''}>归类：${esc(l.name)}</option>`).join('')}
         </select>
         <button class="btn" data-resync="${t.id}">
           <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          重新认文件</button>
+          重新识别文件</button>
         <button class="btn" data-edittask="${t.id}">${wi('edit')}编辑任务</button>
+        ${isRecurring(t) ? `<button class="btn" data-restart="${t.id}" title="结清本期并重置产出状态，本期记录存入历史">${wi('sync')}结期重开</button>` : ''}
       </div>
     </div>
     <div class="olist">`;
 
   h += (t.outputs||[]).map(o => {
     const cls = dotCls(o);
+    const online = o.source === 'online';
+    const gap = !online && o.status === 'done' && (o.got||0) < (o.need||1);
     const files = (o.files||[]).map(f => {
       const nm = f.split('/').pop();
       return `<span class="fl" data-open="${esc(f)}" data-reveal="1" title="${esc(f)}">${esc(nm)}</span>`;
     }).join('');
-    return `<div class="oitem">
-      <button class="sd dot ${cls}" data-cyc="${t.id}" data-key="${o.key}" aria-label="${esc(o.name)}：${ST[o.status]?.t||'未开始'}，推进状态" title="点一下推进状态"></button>
-      <span class="nm">${wi(/PPT|课件/.test(o.name)?'presentation':/板书|配图/.test(o.name)?'image':'file')}${esc(o.name)}</span><span class="wb-task-state">${ST[o.status]?.t||'未开始'}</span>
-      <div class="files">${files || '<span class="no-file">还没有文件</span>'}</div>
-      <span class="need num">${o.need>1 ? o.got+'/'+o.need : ''}</span>
-      <button class="note-b ${o.note?'has':''}" data-note="${t.id}" data-key="${o.key}">${o.note?'备注':'+ 备注'}</button>
-      <button class="o-x" data-rmout="${t.id}" data-key="${o.key}" title="这类事不需要这一项，删掉">✕</button>
+    const evidence = online
+      ? `<span class="wb-online-note" title="${esc(o.note||'')}">${esc(o.note||'尚未登记成果链接或说明')}</span>`
+      : (files || '<span class="no-file">尚未识别到文件</span>');
+    const counter = online
+      ? `<span class="wb-online-step"><button type="button" data-ogot="${t.id}" data-key="${o.key}" data-d="-1" aria-label="减少一份">−</button><b>${o.got||0}/${o.need}</b><button type="button" data-ogot="${t.id}" data-key="${o.key}" data-d="1" aria-label="增加一份">＋</button></span>`
+      : `<span class="need num">${o.need>1 ? o.got+'/'+o.need : ''}</span>`;
+    return `<div class="oitem ${online?'is-online':''}">
+      <button class="sd dot ${cls}" data-cyc="${t.id}" data-key="${o.key}" aria-label="${esc(o.name)}：${ST[o.status]?.t||'未开始'}，调整状态" title="点击调整产出状态"></button>
+      <span class="nm">${wi(online?'send':/PPT|课件/.test(o.name)?'presentation':/板书|配图/.test(o.name)?'image':'file')}${esc(o.name)}</span><span class="wb-task-state${gap?' need-file':''}" data-cyc="${t.id}" data-key="${o.key}" title="点击调整产出状态（左键改状态 · 右键写备注）">${ST[o.status]?.t||'未开始'}${gap?' · 文件待补':''}</span>
+      <div class="files">${evidence}</div>
+      ${counter}
+      <button class="note-b ${o.note?'has':''}" data-note="${t.id}" data-key="${o.key}">${o.note?(online?'链接 / 说明':'备注'):(online?'＋ 登记':'＋ 备注')}</button>
+      <button class="o-x" data-rmout="${t.id}" data-key="${o.key}" title="该任务无需此项产出，移除">✕</button>
     </div>`;
   }).join('');
 
   h += `<div class="oitem" style="justify-content:center;border-bottom:none">
-      <button class="btn sm" data-addout="${t.id}">${wi('plus')}添加一项产出</button>
+      <button class="btn sm" data-addout="${t.id}">${wi('plus')}新增产出项</button>
     </div>`;
 
   h += `</div>
     <div class="nextbox">
-      <label>下一步（离开自动保存）</label>
-      <textarea id="nextInput" placeholder="写一句具体的：补第二课时板书、导出 PDF 后发布…">${esc(t.next||'')}</textarea>
+      <label>后续安排（失焦自动保存）</label>
+      <textarea id="nextInput" placeholder="记录下一步安排，例如：补齐第二课时板书、导出 PDF 后发布">${esc(t.next||'')}</textarea>
     </div>
   </div></div>`;
 
@@ -888,20 +926,33 @@ function dueIn(b) {
 
 /* ══════════ 渲染 ══════════ */
 function syncHash() {
-  const h = S.route.view === 'overview' ? '#/' : `#/${S.route.view}/${S.route.id || ''}`;
+  const h = S.route.view === 'today' ? '#/' : S.route.view === 'overview' ? '#/overview/' : `#/${S.route.view}/${S.route.id || ''}`;
   if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) {} }
 }
-function render() {
-  if (S.route.view === 'lane') renderLane(S.route.id);
-  else if (S.route.view === 'task') renderTask(S.route.id);
-  else if (S.route.view === 'today') renderTodayPage();
-  else if (S.route.view === 'life') renderLifePage();
-  else if (S.route.view === 'settings') renderSettingsPage();
+function renderUnderlay(view, id) {
+  if (view === 'lane') renderLane(id);
+  else if (view === 'today') renderTodayPage();
+  else if (view === 'life') renderLifePage();
+  else if (view === 'settings') renderSettingsPage();
   else renderOverview();
+}
+function render() {
+  /* #/task/:id 只作为「打开哪个详情」的地址，详情统一走遮罩；底层保持打开前的页面 */
+  const taskRoute = S.route.view === 'task' ? S.route.id : null;
+  const back = taskRoute ? (WB.detailBack || {view:'overview', id:null}) : S.route;
+  renderUnderlay(back.view, back.id);
   $('#main').insertAdjacentHTML('afterbegin', workbenchHeader());
   syncHash();
   wbSetupPagination();
-  wbRefreshTask();
+  if (taskRoute) {
+    if (!S.tasks.some(t => t.id === taskRoute)) {
+      if (WB.detailId) wbCloseTask();
+      S.route = {view:'overview', id:null}; syncHash();
+    }
+    else if (WB.detailId === taskRoute) wbRefreshTask();
+    else wbOpenTask(taskRoute);
+  } else if (WB.detailId) wbCloseTask();
+  else wbRefreshTask();
   wbRefreshQuick();
 }
 
@@ -1008,7 +1059,7 @@ document.addEventListener('drop', async e => {
       await api('/api/reorder', { lane: grid.dataset.sortLane, ids });
       ids.forEach((id, i) => { const tk = S.tasks.find(x => x.id === id); if (tk) tk.order = i; });
       toast('顺序已保存');
-    } catch (err) { toast('排序没存上，已还原'); }
+    } catch (err) { toast('排序未保存，已还原'); }
     render();
     return;
   }
@@ -1025,7 +1076,7 @@ document.addEventListener('drop', async e => {
   const lz = e.target.closest && e.target.closest('[data-drop-life]');
   if (lz) {
     e.preventDefault(); clearZone();
-    toast('生活是按天打卡和划掉的，跟工作的产出清单不是一套，不能直接拖过来');
+    toast('生活事项采用打卡与完成标记，与工作产出分属不同模型，无法拖入');
     return;
   }
   const z = e.target.closest && e.target.closest('[data-drop-lane],[data-drop-today]');
@@ -1036,17 +1087,17 @@ document.addEventListener('drop', async e => {
 
   /* 拖到「今天」 */
   if (z.dataset.dropToday) {
-    if (wasToday) { toast('已经在今天了'); return; }
+    if (wasToday) { toast('该任务已在今日安排中'); return; }
     const t = S.tasks.find(x => x.id === id);
     if (!t) return;
     try {
       await api('/api/task', { taskId: id, today: true });
       t.today = true;
-      toast('已置顶到今天', { label: '撤销', run: async () => {
+      toast('已加入今日安排', { label: '撤销', run: async () => {
         t.today = false; await api('/api/task', { taskId: id, today: false }); render();
       }});
       render();
-    } catch (err) { toast('操作失败'); }
+    } catch (err) { toast('操作未完成'); }
     return;
   }
 
@@ -1065,13 +1116,13 @@ async function setAllStatus(id, st) {
     const r = await api('/api/task', { taskId: id, allStatus: st });
     Object.assign(t, r.task);
     render();
-    toast(st === 'done' ? '整件事标为已完成' : `整件改为「${ST[st].t}」`, { label: '撤销', run: async () => {
+    toast(st === 'done' ? '已将整项任务标记为完成' : `整项任务状态已改为「${ST[st].t}」`, { label: '撤销', run: async () => {
       try {
         const back = await api('/api/task', { taskId: id, outputs: prev });
         Object.assign(t, back.task); render(); toast('已撤销');
-      } catch (err) { toast('撤销失败'); }
+      } catch (err) { toast('撤销未成功'); }
     }});
-  } catch (err) { toast('操作失败'); }
+  } catch (err) { toast('操作未完成'); }
 }
 
 async function moveTask(id, lane) {
@@ -1088,9 +1139,9 @@ async function moveTask(id, lane) {
       try {
         const back = await api('/api/task', { taskId: id, lane: from, outputs: prevOutputs });
         Object.assign(t, back.task); render(); toast('已撤销');
-      } catch (err) { toast('撤销失败'); }
+      } catch (err) { toast('撤销未成功'); }
     }});
-  } catch (err) { toast('移动失败'); }
+  } catch (err) { toast('移动未成功'); }
 }
 
 async function resyncTask(id) {
@@ -1099,8 +1150,8 @@ async function resyncTask(id) {
     const st = S.tasks.find(x => x.id === id);
     const nt = (r.state.tasks || []).find(x => x.id === id);
     if (st && nt) st.outputs = nt.outputs;
-    toast('已重新认文件'); render();
-  } catch (err) { toast('同步失败'); }
+    toast('已重新识别文件'); render();
+  } catch (err) { toast('同步未成功'); }
 }
 
 /* ══════════ 交互 ══════════ */
@@ -1129,18 +1180,48 @@ document.addEventListener('click', async e => {
   if (ls) { openLaneForm(ls.dataset.laneset); return; }
   const et = t.closest('[data-edittask]');
   if (et) { openTaskForm(et.dataset.edittask); return; }
+  const rst = t.closest('[data-restart]');
+  if (rst) {
+    const tk = S.tasks.find(x => x.id === rst.dataset.restart);
+    if (!tk) return;
+    openModal('结期重开',
+      `<p class="subtle">「${esc(tk.title)}」本期的 ${(tk.outputs||[]).length} 项产出状态会存入历史，随后重置为未开始、份数归零。备注与磁盘文件不受影响，系统不会自动新建任务。</p>`,
+      `<span class="sp"></span><button class="btn" id="rs-cancel">取消</button><button class="btn primary" id="rs-ok">确认结期</button>`);
+    $('#rs-cancel').onclick = closeModal;
+    $('#rs-ok').onclick = async () => {
+      const btn = $('#rs-ok'); if (btn) btn.disabled = true;
+      try {
+        const r = await api('/api/task/restart', { taskId: tk.id });
+        Object.assign(tk, r.task); closeModal(); render(); toast(`已结清上一期，累计 ${r.periods} 期记录`);
+      } catch (err) { if (btn) btn.disabled = false; toast(err.message || '结期未成功'); }
+    };
+    return;
+  }
   const ao = t.closest('[data-addout]');
   if (ao) { openAddOutput(ao.dataset.addout); return; }
+  const og = t.closest('[data-ogot]');
+  if (og) {
+    const tk0 = S.tasks.find(x => x.id === og.dataset.ogot);
+    const o0 = tk0 && (tk0.outputs || []).find(x => x.key === og.dataset.key);
+    if (!o0) return;
+    const got = Math.max(0, Math.min(o0.need, (o0.got || 0) + Number(og.dataset.d)));
+    if (got === (o0.got || 0)) return;
+    try {
+      const r = await api('/api/output', { taskId: tk0.id, key: o0.key, got });
+      Object.assign(o0, r.output); render();
+    } catch (err) { toast(err.message || '登记未成功'); }
+    return;
+  }
   const ro = t.closest('[data-rmout]');
   if (ro) { return scRemove('output',ro.dataset.key,ro.dataset.rmout);
     const tid = ro.dataset.rmout, key = ro.dataset.key;
     const tk = S.tasks.find(x => x.id === tid);
     const oo = tk && (tk.outputs || []).find(x => x.key === key);
     if (!oo) return;
-    if (!confirm('把「' + oo.name + '」从这件事里去掉？只影响这一个任务，不动磁盘文件。')) return;
+    if (!confirm('确认移除「' + oo.name + '」？仅影响当前任务，磁盘文件不受影响。')) return;
     try {
       const r = await api('/api/output/del', { taskId: tid, key });
-      Object.assign(tk, r.task); render(); toast('已去掉');
+      Object.assign(tk, r.task); render(); toast('已移除');
     } catch (err) { toast(err.message); }
     return;
   }
@@ -1158,37 +1239,16 @@ document.addEventListener('click', async e => {
   if (op) {
     e.stopPropagation();
     const path = op.dataset.open;
-    if (!path) { toast('这个任务还没有关联路径'); return; }
+    if (!path) { toast('该任务尚未关联文件夹'); return; }
     try {
       await api('/api/open', { path, reveal: !!op.dataset.reveal });
-      toast(op.dataset.reveal ? '已在访达中定位' : '已打开');
-    } catch (err) { toast('打开失败：路径可能已移动'); }
+      toast(op.dataset.reveal ? '已在访达中显示' : '已打开');
+    } catch (err) { toast('打开未成功，目录可能已移动'); }
     return;
   }
 
   const cy = t.closest('[data-cyc]');
-  if (cy) { wbOpenQuick(cy.dataset.cyc,cy);return;
-    e.stopPropagation();
-    const tid = cy.dataset.cyc, key = cy.dataset.key;
-    const tk = S.tasks.find(x => x.id === tid);
-    const o = tk && (tk.outputs||[]).find(x => x.key === key);
-    if (!o) return;
-    if (cy.disabled) return;
-    const previous = o.status;
-    const nx = NEXT_ST[o.status] || 'doing';
-    cy.disabled = true;
-    o.status = nx;
-    const keep = cy.classList.contains('sd') ? 'sd ' : '';
-    cy.className = keep + 'dot ' + (nx === 'confirm' ? 'wait' : nx);
-    try {
-      await api('/api/output', { taskId: tid, key, status: nx });
-      const expanded = [...document.querySelectorAll('.wb-outputs[open]')].map(x=>x.closest('[data-task]').dataset.task);
-      render();
-      document.querySelectorAll('.wb-project[data-task]').forEach(el=>{if(expanded.includes(el.dataset.task)&&el.querySelector('details'))el.querySelector('details').open=true;});
-      toast(`${o.name} · ${ST[nx].t}`);
-    } catch (err) { o.status=previous; render(); toast('保存失败，状态已恢复'); }
-    return;
-  }
+  if (cy) { wbOpenQuick(cy.dataset.cyc, cy); return; }
 
   const ck = t.closest('[data-check]');
   if (ck) {
@@ -1198,9 +1258,9 @@ document.addEventListener('click', async e => {
     try {
       const r = await api('/api/life/check', { id: it.id, on });
       Object.assign(it, r.item);
-      toast(on ? (it.streak > 1 ? `连续 ${it.streak} 天` : '今天打上了') : '已取消');
+      toast(on ? (it.streak > 1 ? `已连续 ${it.streak} 天` : '今日已打卡') : '已取消');
       render();
-    } catch (err) { toast('保存失败'); }
+    } catch (err) { toast('保存未成功'); }
     return;
   }
 
@@ -1212,9 +1272,9 @@ document.addEventListener('click', async e => {
     try {
       const r = await api('/api/life/item', { id: it.id, doneAt: val });
       Object.assign(it, r.item);
-      toast(val ? '划掉了' : '已撤销');
+      toast(val ? '已标记完成' : '已撤销');
       render();
-    } catch (err) { toast('保存失败'); }
+    } catch (err) { toast('保存未成功'); }
     return;
   }
 
@@ -1226,9 +1286,9 @@ document.addEventListener('click', async e => {
     try {
       const r = await api('/api/life/item', { id: it.id, paidMonth: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` });
       Object.assign(it, r.item);
-      toast('本月已付');
+      toast('本月已结清');
       render();
-    } catch (err) { toast('保存失败'); }
+    } catch (err) { toast('保存未成功'); }
     return;
   }
 
@@ -1242,9 +1302,9 @@ document.addEventListener('click', async e => {
     try {
       await api('/api/task', { taskId: tk.id, today: !tk.today });
       tk.today = !tk.today;
-      toast(tk.today ? '已加入今天' : '已移出今天');
+      toast(tk.today ? '已纳入今日' : '已移出今日');
       render();
-    } catch (err) { toast('保存失败'); }
+    } catch (err) { toast('保存未成功'); }
     return;
   }
 
@@ -1282,14 +1342,14 @@ function openCtx(ev, tid) {
   const others = S.lanes.filter(l => l.kind === 'work' && l.id !== t.lane);
   const miss = missN(t);
   let h = '';
-  if (t.path) h += `<button class="it" data-act="open">打开文件夹</button>`;
-  h += `<button class="it" data-act="resync">重新认文件</button>`;
+  if (t.path) h += `<button class="it" data-act="open">打开所在文件夹</button>`;
+  h += `<button class="it" data-act="resync">重新识别文件</button>`;
   h += `<div class="sep"></div>`;
-  h += `<button class="it" data-act="today">${t.today ? '移出今天' : '加入今天'}</button>`;
-  h += `<button class="it" data-act="done" ${miss ? '' : 'disabled'}>${miss ? '全部标完成（' + miss + ' 项）' : '已全部完成'}</button>`;
+  h += `<button class="it" data-act="today">${t.today ? '移出今日' : '纳入今日'}</button>`;
+  h += `<button class="it" data-act="done" ${miss ? '' : 'disabled'}>${miss ? '将剩余 ' + miss + ' 项标记完成' : '已全部完成'}</button>`;
   h += `<button class="it" data-act="edit">编辑任务…</button>`;
   if (others.length) {
-    h += `<div class="sep"></div><div class="lb">移动到</div>`;
+    h += `<div class="sep"></div><div class="lb">归入分组</div>`;
     h += others.map(l => `<button class="it" data-act="move" data-lane="${l.id}">
       <span class="dm" style="background:${laneColor(l.id)}"></span>${esc(l.name)}</button>`).join('');
   }
@@ -1312,8 +1372,8 @@ async function runCtx(btn) {
   closeCtx();
   if (!t) return;
   if (act === 'open') {
-    if (!t.path) { toast('这个任务没有关联路径'); return; }
-    try { await api('/api/open', { path: t.path }); } catch (err) { toast('打开失败'); }
+    if (!t.path) { toast('该任务尚未关联文件夹'); return; }
+    try { await api('/api/open', { path: t.path }); } catch (err) { toast('打开未成功'); }
     return;
   }
   if (act === 'resync') { await resyncTask(t.id); return; }
@@ -1321,16 +1381,16 @@ async function runCtx(btn) {
     try {
       await api('/api/task', { taskId: t.id, today: !t.today });
       t.today = !t.today;
-      toast(t.today ? '已加入今天' : '已移出今天');
+      toast(t.today ? '已纳入今日' : '已移出今日');
       render();
-    } catch (err) { toast('保存失败'); }
+    } catch (err) { toast('保存未成功'); }
     return;
   }
   if (act === 'done') { await setAllStatus(t.id, 'done'); return; }
   if (act === 'move') { await moveTask(t.id, btn.dataset.lane); return; }
   if (act === 'edit') { openTaskForm(t.id); return; }
   if (act === 'del') { return scRemove('task',t.id);
-    if (!confirm('删掉「' + t.title + '」？只删工作台里的记录，不动磁盘上的文件。')) return;
+    if (!confirm('确认移除「' + t.title + '」？仅删除工作台中的记录，磁盘文件不受影响。')) return;
     try {
       await api('/api/task/del', { taskId: t.id });
       S.tasks = S.tasks.filter(x => x.id !== t.id);
@@ -1382,95 +1442,62 @@ async function openPicker(start, cb) {
 
 /* ── 任务模板：新建任务时预填一层，只作用于套用它的新任务 ── */
 let presetFormAbort = null;
-function presetOutputsOf(laneId) {
-  const l = S.lanes.find(x => x.id === laneId);
-  return (l && l.outputs ? l.outputs : []).map(o => ({
-    key: o.key, name: o.name, per: o.per === 'hours' ? 'hours' : 1, detect: detectOf(o)
-  }));
-}
-function sameOutputs(a, b) {
-  if (!a || !b || a.length !== b.length) return false;
-  return a.every((o, i) => (o.name || '').trim() === (b[i].name || '').trim()
-    && String(o.per) === String(b[i].per)
-    && (o.detect || '').replace(/\s+/g, '') === (b[i].detect || '').replace(/\s+/g, ''));
-}
 function openPresetForm(pid, onSaved) {
   const edit = !!pid;
   const p = edit ? (S.presets || []).find(x => x.id === pid) : null;
   const works = S.lanes.filter(l => l.kind === 'work');
-  if (!works.length) { toast('先建一个工作分组'); return openLaneForm(null, 'work'); }
+  if (!works.length) { toast('请先创建工作分组'); return openLaneForm(null, 'work'); }
   let lane = p ? p.lane : works[0].id;
   if (!works.some(l => l.id === lane)) lane = works[0].id;
   orows = (p && p.outputs && p.outputs.length) ? p.outputs.map(o => ({
-    key: o.key, name: o.name, per: o.per === 'hours' ? 'hours' : 1, detect: detectOf(o)
-  })) : presetOutputsOf(lane);
-  let parent = p ? (p.parent || '') : '';
+    key: o.key, name: o.name, per: o.per === 'hours' ? 'hours' : 1,
+    source: o.source === 'online' ? 'online' : 'file', detect: detectOf(o)
+  })) : [{ name: '', per: 1, source: 'file', detect: '' }];
   let touched = false;
 
-  openModal(edit ? '模板设置' : '新建模板', `
+  openModal(edit ? '任务模板设置' : '新建任务模板', `
     <div class="row2">
       <div class="fld"><label>模板名称</label>
-        <input class="inp" id="pName" value="${esc(p ? p.name : '')}" placeholder="例：四年级教案包"></div>
-      <div class="fld" style="flex:0 0 150px"><label>套用于分组</label>
+        <input class="inp" id="pName" value="${esc(p ? p.name : '')}" placeholder="例：四年级教学设计包"></div>
+      <div class="fld" style="flex:0 0 150px"><label>适用分组</label>
         <select class="inp" id="pLane">${works.map(l =>
           `<option value="${l.id}" ${l.id === lane ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
     </div>
-    <div class="row2">
-      <div class="fld" style="flex:0 0 120px"><label>课时 / 集数</label>
+    <div class="fld sc-inline-row">
+      <div style="flex:0 0 104px"><label>课时 / 集数</label>
         <input class="inp" id="pHours" type="number" min="1" max="12" value="${p ? (p.hours || 1) : 2}"></div>
-      <div class="fld"><label>父目录（新建时按名称找同名子文件夹）</label>
-        <div class="sc-path-row">
-          <input class="inp" id="pParent" value="${esc(parent)}" readonly placeholder="未选择，可稍后补">
-          <button class="btn" type="button" id="pPick">选择</button></div></div>
-    </div>
-    <div class="fld"><label>下一步（新建后直接显示在这一单上）</label>
-      <input class="inp" id="pNext" value="${esc(p ? (p.next || '') : '')}" placeholder="可留空"></div>
-    <div class="fld"><label>这类任务的产出（改动只影响套用它的新任务）</label>
+      <div style="flex:0 0 124px"><label>重复方式</label>
+        <select class="inp" id="pRepeat" title="周期与长期任务会常驻今日">
+          <option value="once" ${!p || p.repeat === 'once' || !p.repeat ? 'selected' : ''}>单次</option>
+          <option value="weekly" ${p && p.repeat === 'weekly' ? 'selected' : ''}>每周</option>
+          <option value="monthly" ${p && p.repeat === 'monthly' ? 'selected' : ''}>每月</option>
+          <option value="ongoing" ${p && p.repeat === 'ongoing' ? 'selected' : ''}>长期</option>
+        </select></div>
+      <p class="sc-note">按课时相乘；周期任务常驻今日</p></div>
+    <div class="fld"><label>卡片备注（创建后展示于任务卡片）</label>
+      <input class="inp" id="pNext" value="${esc(p ? (p.next || '') : '')}" placeholder="例：待客户确认课件风格；留空则展示自动进度"></div>
+    <div class="fld"><label>产出清单（仅对套用本模板的新任务生效）</label>
       <div class="outs" id="lOuts"></div>
-      <button class="btn sm" type="button" id="lAddOut">＋ 加一项产出</button>
-      <p class="hint" id="pOutHint">和分组默认一致时，以后改分组会自动同步。</p>
-      <button class="btn sm" type="button" id="pResetOut">沿用分组默认</button></div>
+      <button class="btn sm" type="button" id="lAddOut">＋ 新增产出项</button></div>
   `, `<button class="btn danger" id="pDel" ${edit ? '' : 'hidden'}>删除模板</button><span class="sp"></span>
       <button class="btn" id="pCancel">取消</button><button class="btn primary" id="pSave">保存</button>`);
 
   drawOuts();
-  const hint = () => {
-    const box = $('#pOutHint');
-    if (!box) return;
-    box.textContent = sameOutputs(orows, presetOutputsOf(lane))
-      ? '与分组默认一致，以后改分组会自动同步。'
-      : '已自定义，只对套用这个模板的新任务生效。';
-  };
-  hint();
-
-  $('#pLane').onchange = e => {
-    lane = e.target.value;
-    if (!touched) { orows = presetOutputsOf(lane); drawOuts(); }
-    hint();
-  };
-  $('#lAddOut').onclick = () => { orows.push({ name: '', per: 1, detect: '' }); touched = true; drawOuts(); hint(); };
-  $('#pResetOut').onclick = () => { orows = presetOutputsOf(lane); touched = false; drawOuts(); hint(); };
+  $('#pLane').onchange = e => { lane = e.target.value; };
+  $('#lAddOut').onclick = () => { orows.push({ name: '', per: 1, source: 'file', detect: '' }); touched = true; drawOuts(); };
   // 每次打开表单只保留一套监听，避免反复打开后累积
   if (presetFormAbort) presetFormAbort.abort();
   presetFormAbort = new AbortController();
   const sig = { signal: presetFormAbort.signal };
   $('#mBody').addEventListener('input', e => {
-    if (e.target.closest('#lOuts')) { touched = true; hint(); }
+    if (e.target.closest('#lOuts')) touched = true;
   }, sig);
   $('#mBody').addEventListener('click', e => {
-    if (e.target.closest('[data-rmrow]')) { touched = true; setTimeout(hint, 0); }
+    if (e.target.closest('[data-rmrow]')) touched = true;
   }, sig);
-  $('#pPick').onclick = async () => {
-    try {
-      await openPicker(parent, p2 => {
-        parent = p2;
-        if ($('#pParent')) $('#pParent').value = p2;
-      });
-    } catch (err) { toast(err.message); }
-  };
   $('#pCancel').onclick = closeModal;
   $('#pDel').onclick = async () => {
-    if (!confirm('删掉模板「' + (p ? p.name : '') + '」？已有任务不受影响。')) return;
+    if (!confirm('确认删除模板「' + (p ? p.name : '') + '」？已创建的任务不受影响。')) return;
     try {
       await api('/api/preset/del', { id: pid });
       S.presets = (S.presets || []).filter(x => x.id !== pid);
@@ -1479,11 +1506,13 @@ function openPresetForm(pid, onSaved) {
   };
   $('#pSave').onclick = async () => {
     const name = ($('#pName').value || '').trim();
-    if (!name) { toast('给模板起个名字'); $('#pName').focus(); return; }
+    if (!name) { toast('请填写模板名称'); $('#pName').focus(); return; }
     const btn = $('#pSave'); btn.disabled = true;
     const payload = {
-      name, lane, hours: Number($('#pHours').value) || 1, parent, next: $('#pNext').value || '',
-      outputs: sameOutputs(orows, presetOutputsOf(lane)) ? null : orows.filter(o => (o.name || '').trim())
+      name, lane, hours: Number($('#pHours').value) || 1, repeat: $('#pRepeat').value,
+      next: $('#pNext').value || '',
+      /* 模板自带清单，不再用「与分组一致就留空」的隐式规则 */
+      outputs: orows.filter(o => (o.name || '').trim())
     };
     if (edit) payload.id = pid;
     try {
@@ -1491,93 +1520,17 @@ function openPresetForm(pid, onSaved) {
       S.presets = edit
         ? (S.presets || []).map(x => x.id === pid ? r.preset : x)
         : (S.presets || []).concat([r.preset]);
-      closeModal(); render(); toast(edit ? '模板已更新' : '模板已保存，新建任务时可套用');
+      closeModal(); render(); toast(edit ? '模板已更新' : '模板已保存，新建任务时可直接套用');
       if (typeof onSaved === 'function') onSaved(r.preset);
     } catch (err) { toast(err.message); btn.disabled = false; }
   };
 }
 
-/* ── 新建 / 编辑任务 ── */
+/* ── 新建 / 编辑任务 ──
+   两套表单已合并：统一走 shortcuts.js 的 scCreateTask。
+   第三参传任务 id 即进入编辑态，字段、栅格、产出清单与保存反馈只有一处实现。 */
 function openTaskForm(tid, laneId) {
-  if(!tid)return scCreateTask(laneId);
-  const edit = !!tid;
-  const t = edit ? S.tasks.find(x => x.id === tid) : null;
-  const works = S.lanes.filter(l => l.kind === 'work');
-  if (!works.length) { toast('先建一个工作分组'); return openLaneForm(null, 'work'); }
-  const lane = t ? t.lane : (laneId && laneOf(laneId).kind === 'work' ? laneId : works[0].id);
-
-  openModal(edit ? '编辑任务' : '新建任务', `
-    <div class="fld"><label>任务名称</label>
-      <input class="inp" id="fTitle" value="${esc(t ? t.title : '')}" placeholder="例：17 长城、第 9 单微课、守株待兔漫画"></div>
-    <div class="row2">
-      <div class="fld"><label>放在哪个分组</label>
-        <select class="inp" id="fLane">${works.map(l =>
-          `<option value="${l.id}" ${l.id === lane ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
-      <div class="fld" style="flex:0 0 120px"><label>课时 / 集数</label>
-        <input class="inp" id="fHours" type="number" min="1" max="12" value="${t ? (t.hours || 1) : 1}"></div>
-    </div>
-    <div class="fld"><label>文件夹（可以先空着）</label>
-      <div style="display:flex;gap:6px">
-        <input class="inp" id="fPath" readonly aria-label="已选择的任务文件夹" value="${esc(t ? (t.path || '') : '')}" placeholder="点击右侧按钮，选择电脑上的文件夹">
-        <button class="btn" id="fBrowse" style="flex:none">选择文件夹</button>
-      </div>
-      <div class="hint" id="fPathHint">选好文件夹后会按文件名自动认一遍已有产出</div></div>`,
-    (edit ? `<button class="btn danger" id="fDel">删除</button>` : '') +
-    `<span class="sp"></span><button class="btn" id="fCancel">取消</button>
-     <button class="btn primary" id="fSave">${edit ? '保存' : '创建'}</button>`);
-
-  const checkPath = () => {
-    const chosen=$('#fPath').value;
-    $('#fPath').title=chosen;
-    $('#fPathHint').textContent=chosen?'已关联文件夹，创建或保存后会自动识别已有产出。':'可以先创建任务，之后再选择文件夹。';
-  };
-  $('#fCancel').onclick = closeModal;
-  $('#fBrowse').onclick = async () => {
-    const button=$('#fBrowse'), field=$('#fPath'), title=$('#fTitle');
-    button.disabled=true;button.textContent='等待系统选择…';
-    try {
-      await openPicker(field.value, selected=>{
-        if(!field.isConnected)return;
-        field.value=selected;
-        if(!title.value.trim())title.value=selected.split('/').filter(Boolean).pop()||'';
-        checkPath();
-      });
-    } catch(err) { toast(err.message||'无法打开系统文件夹选择窗口，请重试'); }
-    finally {button.disabled=false;button.textContent='选择文件夹';}
-  };
-  checkPath();
-  $('#fTitle').focus();
-
-  $('#fSave').onclick = async () => {
-    const title = $('#fTitle').value.trim();
-    if (!title) { $('#fTitle').focus(); toast('先给任务起个名字'); return; }
-    const payload = {
-      title, lane: $('#fLane').value,
-      hours: Math.max(1, Math.min(12, +$('#fHours').value || 1)),
-      path: $('#fPath').value.trim()
-    };
-    try {
-      if (edit) {
-        const r = await api('/api/task', Object.assign({ taskId: tid }, payload));
-        Object.assign(t, r.task); closeModal(); render(); toast('已保存');
-      } else {
-        const r = await api('/api/task/add', payload);
-        closeModal(); await load();
-        S.route = { view: 'task', id: r.task.id }; render();
-        toast('建好了，接着把其他项补上');
-      }
-    } catch (err) { toast(err.message); }
-  };
-
-  if (edit) $('#fDel').onclick = async () => { closeModal();return scRemove('task',t.id);
-    if (!confirm('删掉「' + t.title + '」？只删工作台里的记录，不动磁盘上的文件。')) return;
-    const back = t.lane;
-    try {
-      await api('/api/task/del', { taskId: tid });
-      S.tasks = S.tasks.filter(x => x.id !== tid);
-      closeModal(); S.route = { view: 'lane', id: back }; render(); toast('已删除');
-    } catch (err) { toast(err.message); }
-  };
+  return scCreateTask(laneId, null, tid || null);
 }
 
 /* ── 新建 / 编辑分组（含产出清单） ── */
@@ -1588,28 +1541,76 @@ function detectOf(o) { return [...(o.kw || []), ...(o.ext || [])].join(', '); }
 function drawOuts() {
   const box = $('#lOuts');
   if (!box) return;
-  box.innerHTML = orows.map((o, i) => `<div class="orow" data-i="${i}">
-      <input class="inp sm" data-f="name" value="${esc(o.name)}" placeholder="逐字稿">
-      <select class="inp sm" data-f="per">
+  // slim：新建任务弹窗里的窄版，一行放名称/份数/匹配规则/删除；宽版给任务模板设置用
+  const slim = box.dataset.slim === '1';
+  const hours = Math.max(1, Number(($('#sc-hours') || {}).value || ($('#pHours') || {}).value || 1) || 1);
+  const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const del = (i) => `<button class="x" type="button" data-rmrow="${i}" title="移除该产出项" aria-label="移除该产出项">${ico('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button>`;
+  const perSel = (o) => `<select class="inp sm" data-f="per">
         <option value="1" ${o.per !== 'hours' ? 'selected' : ''}>固定 1 份</option>
         <option value="hours" ${o.per === 'hours' ? 'selected' : ''}>按课时</option>
-      </select>
-      <input class="inp sm" data-f="detect" value="${esc(o.detect || '')}" placeholder="认文件：逐字稿,.docx">
-      <button class="x" data-rmrow="${i}" title="删掉这一项">✕</button>
+      </select>`;
+  const srcSel = (o) => `<select class="inp sm osrc" data-f="source" title="完成判定方式" aria-label="完成判定方式">
+        <option value="file" ${o.source !== 'online' ? 'selected' : ''}>文件</option>
+        <option value="online" ${o.source === 'online' ? 'selected' : ''}>线上</option>
+      </select>`;
+  const ruleCell = (o) => o.source === 'online'
+    ? `<span class="orow-online">线上成果手动登记份数</span>`
+    : `<input class="inp sm" data-f="detect" value="${esc(o.detect || '')}" placeholder="${slim ? '留空按名称匹配' : '匹配规则（留空按名称匹配）'}">`;
+  const ruleWrap = (o) => `<div class="orow-rule" title="文件：按关联目录中的文件名识别；线上：由本人登记完成份数">${srcSel(o)}${ruleCell(o)}</div>`;
+  box.innerHTML = orows.map((o, i) => slim ? `<div class="orow slim" data-i="${i}">
+      <input class="inp sm" data-f="name" value="${esc(o.name)}" placeholder="例：课件 PPT">
+      ${perSel(o)}
+      <span class="orow-need">${(o.name || '').trim() ? `${o.per === 'hours' ? hours : 1} 份` : '—'}</span>
+      ${ruleWrap(o)}
+      ${del(i)}
+    </div>` : `<div class="orow" data-i="${i}">
+      <input class="inp sm" data-f="name" value="${esc(o.name)}" placeholder="逐字稿">
+      ${perSel(o)}
+      ${ruleWrap(o)}
+      ${del(i)}
     </div>`).join('') ||
-    `<div class="hint" style="margin-bottom:8px">还没有产出项，点下面加一条</div>`;
+    `<div class="hint" style="margin-bottom:8px">本次可不设产出，需要时通过下方按钮添加</div>`;
+  const named = orows.filter(o => (o.name || '').trim());
+  const tally = $('#sc-out-count');
+  if (tally) {
+    const total = named.reduce((s, o) => s + (o.per === 'hours' ? hours : 1), 0);
+    tally.textContent = named.length ? `共 ${named.length} 项 · ${total} 份` : '暂未设置产出';
+  }
 }
 
-$('#mBody').addEventListener('input', e => {
+/* 不重建整张表，只刷新这一行的份数和右上角的统计，避免输入框失焦 */
+function refreshOutNeed(row, item) {
+  const h = Math.max(1, Number(($('#sc-hours') || {}).value || ($('#pHours') || {}).value || 1) || 1);
+  const need = row.querySelector('.orow-need');
+  if (need) need.textContent = (item.name || '').trim() ? `${item.per === 'hours' ? h : 1} 份` : '—';
+  const named = orows.filter(o => (o.name || '').trim());
+  const tally = $('#sc-out-count');
+  if (tally) tally.textContent = named.length
+    ? `共 ${named.length} 项 · ${named.reduce((sum, o) => sum + (o.per === 'hours' ? h : 1), 0)} 份`
+    : '暂未设置产出';
+}
+
+/* 改名时同步替换匹配规则里的旧名称，避免改完后无法识别原文件 */
+function setOutField(e) {
   const row = e.target.closest('.orow'), f = e.target.dataset.f;
   if (!row || !f || !orows[+row.dataset.i]) return;
-  orows[+row.dataset.i][f] = e.target.value;
-});
-$('#mBody').addEventListener('change', e => {
-  const row = e.target.closest('.orow'), f = e.target.dataset.f;
-  if (!row || !f || !orows[+row.dataset.i]) return;
-  orows[+row.dataset.i][f] = e.target.value;
-});
+  const item = orows[+row.dataset.i];
+  if (f === 'name') {
+    const was = (item.name || '').trim(), now = e.target.value;
+    if (was && item.detect && item.detect.indexOf(was) >= 0) {
+      item.detect = item.detect.split(was).join(now);
+      const d = row.querySelector('[data-f="detect"]');
+      if (d) d.value = item.detect;
+    }
+  }
+  item[f] = e.target.value;
+  if (f === 'source' && e.type === 'change') { drawOuts(); return; }
+  if (f === 'per' && e.type === 'change') drawOuts();
+  else if (f === 'name') refreshOutNeed(row, item);
+}
+$('#mBody').addEventListener('input', setOutField);
+$('#mBody').addEventListener('change', setOutField);
 $('#mBody').addEventListener('click', e => {
   const rm = e.target.closest('[data-rmrow]');
   if (!rm) return;
@@ -1624,47 +1625,36 @@ function openLaneForm(lid, kind) {
   lKind = l ? l.kind : (kind || 'work');
   lModel = l ? (l.model || 'wish') : (lKind === 'work' ? 'project' : 'wish');
   lAccent = (l && l.accent) || (l && LANE_C[l.id]) || PALETTE[0];
-  orows = l ? (l.outputs || []).map(o => ({
-    key: o.key, name: o.name, per: o.per === 'hours' ? 'hours' : 1, detect: detectOf(o)
-  })) : [{ name: '', per: 1, detect: '' }];
 
   openModal(edit ? '分组设置' : '新建分组', `
     <div class="row2">
-      <div class="fld"><label>叫它什么</label>
+      <div class="fld"><label>分组名称</label>
         <input class="inp" id="lName" value="${esc(l ? l.name : '')}" placeholder="例：教案包 / 微课订单 / 健身"></div>
-      <div class="fld" style="flex:0 0 150px"><label>属于</label>
+      <div class="fld" style="flex:0 0 150px"><label>所属类别</label>
         <div class="pick" id="lKindSel">
           <button data-k="work" class="${lKind === 'work' ? 'on' : ''}">工作</button>
           <button data-k="life" class="${lKind === 'life' ? 'on' : ''}">生活</button>
         </div></div>
     </div>
     <div class="fld" id="lModelWrap" style="display:${lKind === 'life' ? 'block' : 'none'}">
-      <label>生活怎么记</label>
+      <label>记录方式</label>
       <div class="pick" id="lModelSel">
-        <button data-m="habit" class="${lModel === 'habit' ? 'on' : ''}">习惯 · 每天打卡</button>
-        <button data-m="bill" class="${lModel === 'bill' ? 'on' : ''}">账单 · 每月一次</button>
-        <button data-m="wish" class="${lModel === 'wish' ? 'on' : ''}">愿望 · 做完划掉</button>
+        <button data-m="habit" class="${lModel === 'habit' ? 'on' : ''}">习惯 · 每日打卡</button>
+        <button data-m="bill" class="${lModel === 'bill' ? 'on' : ''}">账单 · 按月结算</button>
+        <button data-m="wish" class="${lModel === 'wish' ? 'on' : ''}">愿望 · 完成即标记</button>
       </div>
     </div>
     <div class="fld"><label>颜色</label>
       <div class="sw" id="lSw">${PALETTE.map(c =>
         `<button data-c="${c}" class="${c === lAccent ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></div>
-    <div class="fld"><label>一句话说明（显示在分组页标题下）</label>
-      <input class="inp" id="lTpl" value="${esc(l ? (l.template || '') : '')}" placeholder="例：按课时展开，教学设计 1 份，其余每课时一份"></div>
-    <div id="lOutWrap" style="display:${lKind === 'work' ? 'block' : 'none'}">
-      <label style="display:block;font-size:11.5px;color:var(--ink-3);margin-bottom:5px">这类事应该有哪些产出</label>
-      <div class="hint" style="margin:-2px 0 8px">每行一项。「按课时」的份数随任务课时变；「认文件」填关键词或扩展名（逐字稿 或 .pptx），用来扫盘数已有几份。</div>
-      <div id="lOuts"></div>
-      <button class="btn sm" id="lAddOut" style="margin-top:7px">＋ 添加一项</button>
-    </div>`,
+    <div class="fld"><label>分组说明（展示于分组页标题下方）</label>
+      <input class="inp" id="lTpl" value="${esc(l ? (l.template || '') : '')}" placeholder="例：按课时展开，教学设计 1 份，其余每课时各 1 份"></div>`,
     (edit ? `<button class="btn danger" id="lDel">删除分组</button>` : '') +
     `<span class="sp"></span><button class="btn" id="lCancel">取消</button>
      <button class="btn primary" id="lSave">${edit ? '保存' : '创建'}</button>`);
 
-  drawOuts();
   $('#lName').focus();
   $('#lCancel').onclick = closeModal;
-  $('#lAddOut').onclick = () => { orows.push({ name: '', per: 1, detect: '' }); drawOuts(); };
 
   $('#lKindSel').addEventListener('click', e => {
     const b = e.target.closest('[data-k]');
@@ -1672,7 +1662,6 @@ function openLaneForm(lid, kind) {
     lKind = b.dataset.k;
     [...$('#lKindSel').children].forEach(x => x.classList.toggle('on', x === b));
     $('#lModelWrap').style.display = lKind === 'life' ? 'block' : 'none';
-    $('#lOutWrap').style.display = lKind === 'work' ? 'block' : 'none';
   });
   $('#lModelSel').addEventListener('click', e => {
     const b = e.target.closest('[data-m]');
@@ -1689,11 +1678,12 @@ function openLaneForm(lid, kind) {
 
   $('#lSave').onclick = async () => {
     const name = $('#lName').value.trim();
-    if (!name) { $('#lName').focus(); toast('给它起个名字'); return; }
+    if (!name) { $('#lName').focus(); toast('请填写分组名称'); return; }
     const payload = {
       name, kind: lKind, model: lModel, accent: lAccent,
       template: $('#lTpl').value.trim(),
-      outputs: lKind === 'work' ? orows.filter(o => (o.name || '').trim()) : []
+      /* 分组不再管产出清单；已有分组保留原值，避免清掉扫盘匹配规则的规则 */
+      outputs: l ? (l.outputs || []) : []
     };
     try {
       if (edit) {
@@ -1703,16 +1693,16 @@ function openLaneForm(lid, kind) {
       } else {
         const r = await api('/api/lane/add', payload);
         closeModal(); await load(); S.route = { view: 'lane', id: r.lane.id }; render();
-        toast('分组建好了，往里加任务吧');
+        toast('分组已创建，请添加任务');
       }
     } catch (err) { toast(err.message); }
   };
 
   if (edit) $('#lDel').onclick = async () => {
-    if (!confirm('删掉分组「' + l.name + '」？只删分组定义，不动磁盘文件。')) return;
+    if (!confirm('确认删除分组「' + l.name + '」？仅移除分组定义，磁盘文件不受影响。')) return;
     try {
       await api('/api/lane/del', { laneId: lid });
-      closeModal(); await load(); S.route = { view: 'overview', id: null }; render();
+      closeModal(); await load(); S.route = { view: 'today', id: null }; render();
       toast('已删除');
     } catch (err) { toast(err.message); }
   };
@@ -1723,12 +1713,12 @@ function openLifeForm(laneId) {
   return scNewLife(laneId);
   const l = laneOf(laneId);
   const m = l.model === 'habit' || l.model === 'bill' ? l.model : 'wish';
-  const label = m === 'habit' ? '习惯名字' : m === 'bill' ? '账单名字' : '想做的事';
+  const label = m === 'habit' ? '习惯名称' : m === 'bill' ? '账单名称' : '愿望名称';
   let body = `<div class="fld"><label>${label}</label>
-      <input class="inp" id="nTitle" placeholder="${m === 'habit' ? '例：23:30 前放下手机' : m === 'bill' ? '例：房租' : '例：读完一本书'}"></div>`;
+      <input class="inp" id="nTitle" placeholder="${m === 'habit' ? '例：23:30 前停止使用手机' : m === 'bill' ? '例：房租' : '例：完成一本书的阅读'}"></div>`;
   if (m === 'bill') body += `<div class="row2">
       <div class="fld"><label>金额</label><input class="inp" id="nAmount" type="number" min="0" placeholder="0"></div>
-      <div class="fld"><label>每月几号到期</label><input class="inp" id="nDue" type="number" min="1" max="31" value="1"></div>
+      <div class="fld"><label>每月到期日</label><input class="inp" id="nDue" type="number" min="1" max="31" value="1"></div>
     </div>`;
   openModal('新建' + (m === 'habit' ? '习惯' : m === 'bill' ? '账单' : '愿望'), body,
     `<span class="sp"></span><button class="btn" id="nCancel">取消</button>
@@ -1737,13 +1727,13 @@ function openLifeForm(laneId) {
   $('#nTitle').focus();
   const go = async () => {
     const title = $('#nTitle').value.trim();
-    if (!title) { $('#nTitle').focus(); return toast('写个名字'); }
+    if (!title) { $('#nTitle').focus(); return toast('请填写名称'); }
     try {
       const r = await api('/api/life/add', { kind: m, lane: laneId, title });
       if (m === 'bill') {
         await api('/api/life/item', { id: r.item.id, amount: +$('#nAmount').value || 0, dueDay: +$('#nDue').value || 1 });
       }
-      closeModal(); await load(); toast('加好了');
+      closeModal(); await load(); toast('已添加');
     } catch (err) { toast(err.message); }
   };
   $('#nSave').onclick = go;
@@ -1754,20 +1744,20 @@ function openLifeForm(laneId) {
 function openAddOutput(tid) {
   const t = S.tasks.find(x => x.id === tid);
   if (!t) return;
-  openModal('给「' + t.title + '」加一项产出',
+  openModal('为「' + t.title + '」新增产出项',
     `<div class="fld"><label>产出名称</label>
       <input class="inp" id="aName" placeholder="例：说课稿、微课视频、家长回执"></div>
-     <div class="hint">只加在这一件事上，不动这类事的通用清单。份数先按 1 份算。</div>`,
+     <div class="hint">仅添加至当前任务，不影响通用产出清单；默认计 1 份。</div>`,
     `<span class="sp"></span><button class="btn" id="aCancel">取消</button>
      <button class="btn primary" id="aSave">添加</button>`);
   $('#aCancel').onclick = closeModal;
   $('#aName').focus();
   const go = async () => {
     const name = $('#aName').value.trim();
-    if (!name) { $('#aName').focus(); return toast('写个名字'); }
+    if (!name) { $('#aName').focus(); return toast('请填写名称'); }
     try {
       const r = await api('/api/output/add', { taskId: tid, name });
-      Object.assign(t, r.task); closeModal(); render(); toast('加上了');
+      Object.assign(t, r.task); closeModal(); render(); toast('已添加');
     } catch (err) { toast(err.message); }
   };
   $('#aSave').onclick = go;
@@ -1790,38 +1780,42 @@ function openNote(tid, key, anchor) {
   pop.style.left = Math.max(10, left) + 'px';
   pop.style.top = Math.max(10, top) + 'px';
   $('#popText').value = o.note || '';
+  $('#popText').placeholder = o.source === 'online'
+    ? '填写成果链接或发布说明，例如公众号文章地址、网盘拉新记录…'
+    : '补充备注：当前阻塞项、待确认事项…';
   $('#popText').focus();
 }
 $('#popCancel').onclick = () => { $('#pop').classList.remove('on'); noteCtx = null; };
 $('#popSave').onclick = async () => {
   if (!noteCtx) return;
   const v = $('#popText').value;
+  const noteOnline = noteCtx.o.source === 'online';
   try {
     await api('/api/output', { taskId: noteCtx.tid, key: noteCtx.key, note: v });
     noteCtx.o.note = v;
     $('#pop').classList.remove('on');
     noteCtx = null;
-    toast('备注已保存');
+    toast(noteOnline ? '成果登记已保存' : '备注已保存');
     render();
-  } catch (e) { toast('保存失败'); }
+  } catch (e) { toast('保存未成功'); }
 };
 
 /* ══════════ 同步 ══════════ */
 $('#btnSync').onclick = async () => {
   const b = $('#btnSync');
-  b.disabled = true; b.textContent = '同步中…';
+  b.disabled = true; b.textContent = '正在核对…';
   try {
     const r = await api('/api/sync', {});
     await load();
-    toast(`已同步，${r.changed} 个任务有变化`);
-  } catch (e) { toast('同步失败'); }
+    toast(`已同步，${r.changed} 项任务的产出发生变化`);
+  } catch (e) { toast('同步未成功'); }
   b.disabled = false;
-  b.innerHTML = `<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg> 按文件重新同步`;
+  b.innerHTML = `<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg> 按文件重新核对`;
 };
 
 /* ══════════ 初始化 ══════════ */
 function parseHash() {
-  const m = (location.hash || '').match(/^#\/([a-z]+)\/(.+)$/);
+  const m = (location.hash || '').match(/^#\/([a-z]+)\/(.*)$/);
   if (!m) return null;
   return { view: m[1], id: decodeURIComponent(m[2]) };
 }
@@ -1832,6 +1826,7 @@ async function load() {
   S.presets = d.templates.presets || [];
   S.tasks = d.state.tasks || [];
   S.life = d.life.items || [];
+  S.trash = d.trash || [];
   S.web = d.web || null;
   const r = parseHash();
   if (r && ['overview','lane','task','today','life','settings'].includes(r.view)) {
@@ -1845,7 +1840,7 @@ async function load() {
 
 window.addEventListener('hashchange', () => {
   const r = parseHash();
-  S.route = r || { view: 'overview', id: null };
+  S.route = r || { view: 'today', id: null };
   render();
 });
 
@@ -1854,7 +1849,7 @@ window.addEventListener('hashchange', () => {
   await load();
 })().catch(e => {
   $('#main').innerHTML = `<div class="wrap"><div class="empty" style="padding:40px">
-    连不上本地服务。<br>请双击「启动工作台.command」启动后再刷新。<br>
+    无法连接本地服务。<br>请双击「启动工作台.command」启动后重新载入。<br>
     <span style="color:var(--ink-4);font-size:11px">${esc(e.message)}</span></div></div>`;
 });
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""把 output/mac 里的安装包与 update.json 发到 GitHub Release。
+"""把 build/mac 里的安装包与 update.json 发到 GitHub Release。
 
 App 端走的是 api.github.com（本机直连 github.com 常超时，API 与资产接口稳定），
 所以 update.json 里会额外记一个 assetId，App 用它取 zip。
 
 用法：
-  python3 desktop/publish.py --check                  # 只看线上最新版
-  GH_TOKEN=ghp_xxx python3 desktop/publish.py         # 发布 output/mac 里的当前版本
-  python3 desktop/publish.py --repo someone/other     # 换仓库
+  python3 src/mac/publish.py --check                  # 只看线上最新版
+  GH_TOKEN=ghp_xxx python3 src/mac/publish.py         # 发布 build/mac 里的当前版本
+  python3 src/mac/publish.py --repo someone/other     # 换仓库
 
 token 读取顺序：环境变量 GH_TOKEN / GITHUB_TOKEN → ~/.workbuddy/github-token
 权限只要 repo 的 Contents: Read and write。
@@ -23,8 +23,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-PACKAGES = ROOT / "output/mac"
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+PACKAGES = ROOT / "build/mac"
 DEFAULT_REPO = os.environ.get("WB_GITHUB_REPO", "mu-shan-beep/work-app")
 API = "https://api.github.com"
 UPLOADS = "https://uploads.github.com"

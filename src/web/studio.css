@@ -1,5 +1,5 @@
 /* 青春工作室：主导航 64px、统计 48px，把空间留给任务。 */
-:root{--brand:#275BE8;--brand-d:#184D97;--brand-bg:#EAF0FF;--ink:#172D4D;--ink-2:#435B76;--ink-3:#62758B;--line:#DFE7F1;--line-2:#C7D5E9;--bg:#F5F8FF}
+/* 主题变量已由 tokens.css 定义、design-system.css 统一重映射 */
 body{background:linear-gradient(135deg,#F3F8FF,#FAF9FF 65%,#F4FBF8)}
 body::before{background-image:url('/assets/studio-garden.svg');width:175px;height:175px;right:-28px;bottom:-40px;opacity:.55}
 .wb-hero{background:#275BE8;border-bottom:1px solid #184D97;color:white;box-shadow:0 2px 12px #184D9714}
@@ -12,7 +12,7 @@ body::before{background-image:url('/assets/studio-garden.svg');width:175px;heigh
 .wb-headright,body.wb-paged .wb-headright{order:3;display:flex;align-items:center;gap:12px;min-width:0}
 .wb-headtools{display:flex;align-items:center;gap:6px}
 .wb-iconbtn,body.wb-paged .wb-iconbtn{display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid #FFFFFF33;border-radius:9px;background:#FFFFFF1F;color:#EAF0FF;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
-.wb-iconbtn .wi{width:17px;height:17px;stroke-width:1.9;color:inherit}
+.wb-iconbtn .wi{width:17px;height:17px;stroke-width:1.8;color:inherit}
 .wb-iconbtn:hover{background:#FFFFFF38;border-color:#FFFFFF5C;color:#fff}
 .wb-iconbtn:active{transform:scale(.94)}
 .wb-iconbtn:focus-visible{outline:2px solid #FFE46A;outline-offset:2px}
@@ -29,7 +29,7 @@ body::before{background-image:url('/assets/studio-garden.svg');width:175px;heigh
 .wb-stat,body.wb-paged .wb-stat{display:flex;flex:1;gap:8px;background:transparent!important;border:0!important;box-shadow:none;border-radius:0;padding:0 12px!important;min-width:0}
 .wb-stat:after{display:none}.wb-stat:not(:last-child){border-right:1px solid #E5EBF4!important}
 .wb-stat>div{display:flex;align-items:baseline;gap:9px}.wb-stat b,body.wb-paged .wb-stat b{font-size:21px!important;line-height:1.3}
-.wb-stat div>span,body.wb-paged .wb-stat div>span{margin:0;color:#546B88!important;font-size:11px!important;white-space:nowrap}
+.wb-stat div>span,body.wb-paged .wb-stat div>span{margin:0;color:var(--ds-text-3)!important;font-size:11px!important;white-space:nowrap}
 .wb-stat-icon,body.wb-paged .wb-stat-icon{display:flex;width:28px!important;height:28px!important;border-radius:8px}.wb-stat-icon .wi{width:17px;height:17px}
 .wb-stat.purple b{color:#275BE8!important}.wb-stat.green b{color:#138364!important}.wb-stat.amber b{color:#9A6C12!important}.wb-stat.blue b{color:#7551CF!important}
 .wb-stat-icon.purple{color:#275BE8;background:#E9EFFF}.wb-stat-icon.green{color:#168664;background:#DDF6E8}.wb-stat-icon.amber{color:#A47705;background:#FFF3BA}.wb-stat-icon.blue{color:#7551CF;background:#EDE5FF}
@@ -42,7 +42,7 @@ body::before{background-image:url('/assets/studio-garden.svg');width:175px;heigh
 .wb-desktop-item.tcard:nth-child(3n+1){background:linear-gradient(160deg,#FFF 35%,#EDF3FF);border-bottom-color:#82A7FF}.wb-desktop-item.tcard:nth-child(3n+2){background:linear-gradient(160deg,#FFF 35%,#EAF9F1);border-bottom-color:#6ACDA6}.wb-desktop-item.tcard:nth-child(3n){background:linear-gradient(160deg,#FFF 35%,#F2EAFF);border-bottom-color:#B497EA}
 .wb-progress-icon,body.wb-paged .wb-progress-icon{width:104px;height:104px;margin-bottom:8px}.wb-progress-trigger:hover{filter:drop-shadow(0 3px 7px #275BE830)}
 .wb-progress-center strong{color:#184D97}.wb-icon-pin{background:#275BE8}.sc-today-pin.on{background:#275BE8;color:white}.wb-ring-category{box-shadow:0 3px 6px #184D9717}
-.sc-name-line{min-height:40px}.wb-desktop-name{font-size:13px}.wb-task-tools{margin-top:4px}.wb-task-tools button{color:#446795}.wb-desktop-stage{font-size:11px}.wb-footer{font-size:10px;color:#6C81A0;padding-top:5px!important}
+.sc-name-line{min-height:40px}.wb-desktop-name{font-size:13px}.wb-task-tools{margin-top:4px}.wb-task-tools button{color:#446795}.wb-desktop-stage{font-size:11px}.wb-footer{font-size:10px;color:var(--ds-text-3);padding-top:5px!important}
 .wb-pagination{border-color:#DAE4F6;min-height:38px;padding-top:5px;margin-top:8px}.wb-page-buttons button{border-color:#D9E3F7}.wb-quick-progress>header,.wb-task-windowbar{background:#184D97}.wb-quick-progress{border-color:#C2D4F7}.wb-quick-progress>footer{background:#EFF4FF}
 .wb-life-section:nth-child(3n+1) .wb-life-card{background:linear-gradient(130deg,white 50%,#E5F7E9);border-color:#CDE8D5}.wb-life-section:nth-child(3n+2) .wb-life-card{background:linear-gradient(130deg,white 50%,#F1E9FD);border-color:#E0D4F1}.wb-life-section:nth-child(3n) .wb-life-card{background:linear-gradient(130deg,white 50%,#FFF5BD);border-color:#ECE1AD}
 .wb-settings-block{background:white;border-color:#DCE6F6}.wb-life-progress{background:linear-gradient(110deg,#E5F5FF,#EEE5FF 65%,#FFF5B9)}
@@ -87,9 +87,15 @@ body .wb-tools .btn>.wi{width:18px;height:18px;flex:none}
 .wb-settings-grid .wb-group-list>div>.btn{padding:4px 6px;min-height:30px;display:flex;gap:3px;align-items:center;font-size:11px;flex:none}
 .wb-settings-grid .wb-group-list>div>.btn .wi{width:13px;height:13px}
 .wb-settings-grid .wb-settings-block>p{font-size:12px;line-height:1.75;margin-bottom:8px}
-.wb-settings-note{font-size:11px;color:#6D829D}
+.wb-settings-note{font-size:11px;color:var(--ds-text-3)}
 @media(max-width:1200px){.wb-settings-grid .wb-group-list{grid-template-columns:1fr}}
 @media(max-width:1080px){.wb-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wb-settings-grid .wb-group-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:880px){.wb-settings-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.wb-settings-grid{grid-template-columns:1fr;gap:12px}.wb-settings-grid .wb-group-list{grid-template-columns:repeat(2,minmax(0,1fr))}.wb-brand-icon{width:28px;height:28px}}
 @media(max-width:480px){.wb-settings-grid .wb-group-list{grid-template-columns:1fr}.wb-settings-grid>.wb-settings-block{padding:14px}}
+
+/* 设置页分组/模板卡片：一行一个，名称与说明都不再挤成窄列，右侧按钮右缘对齐 */
+.wb-settings-grid .wb-group-list{grid-template-columns:1fr}
+.wb-settings-grid .wb-group-list>div{min-height:0}
+.wb-settings-grid .wb-group-list>div>button:first-child>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-settings-grid .wb-group-list>div>button:first-child>strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

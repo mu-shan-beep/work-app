@@ -1,16 +1,23 @@
 # Personal records and original teaching material never belong in source control.
-/00-入口/tasks.json
-/00-入口/life.json
-/00-入口/templates.json
-/00-入口/seed.py
-/00-入口/工作台现状.md
-/00-入口/规则.md
+# 真实数据只在本机，不入库
+/data/
 /10-课程/
 /20-副业/
 /30-素材库/
 /90-归档/
 /.workbuddy/
-/output/
+
+# 运行时产物 / 打包产物 不入库
+/app/
+/build/
+/previews/
+/repo/
+/tests/mac-tests/
+/tests/native-tests/
+
+# 含个人任务快照的文档不入库
+/docs/工作台现状.md
+
 *.app/
 *.zip
 *.dmg
