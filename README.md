@@ -29,12 +29,12 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 ├── build/           # 打包产物与日志：mac/（zip+update.json）、mac-build/
 ├── docs/            # 说明与审计文档
 ├── previews/        # UI 预览图
-├── repo/            # 公开源码副本（repository-preview）
 ├── tests/           # mac-tests / native-tests
 ├── 10-课程/ 20-副业/ 30-素材库/ 90-归档/   # 用户数据骨架（不动）
 ├── tools/
 ├── README.md
-└── 启动工作台.command   # 开发模式：cd src/web 启动
+├── 启动工作台.command   # 开发模式：cd src/web 启动
+└── .git/            # 本目录即 GitHub 仓库 mu-shan-beep/work-app（data/app/build/previews 不入库）
 ```
 
 ## 第一版界面 · 2026-11-06
@@ -138,7 +138,7 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 
 原生设置已加入通用、外观、数据和关于：登录自启、默认页面、窗口行为、菜单栏入口、缩放、动画与装饰、数据目录选择和完整备份。入口为 Command+, 或「我的 → App 设置」。新图标为青绿色折页与叶子勾。详细配置与待发布清单见 [设置与发布说明](docs/设置与发布说明.md)。
 
-公开仓库说明文档在 `docs/README.github.md`，待审阅源代码位于 `repo/repository-preview`，确认后才上传。公开构建默认使用空白数据；本机个人使用包通过 `WB_BUNDLE_PERSONAL_DATA=1` 构建，以继续关联原数据。
+公开仓库就是本目录本身（`mu-shan-beep/work-app`），源码在 `src/`；真实数据 `data/`、打包产物 `app/` 与 `build/`、`previews/` 等按 `.gitignore` 不入库。构建时种子取 `src/web/defaults/`（空白数据），App 运行时始终读本地 `data/`，所以更新不影响真实数据。
 
 ### 任务模板与批量新建
 
