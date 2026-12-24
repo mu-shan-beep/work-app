@@ -2,7 +2,7 @@
 
 一个面向个人日常工作的本地 Mac 工作台。任务、产出进度、今日安排、生活记录和本地文件入口集中在一个窗口里，离线运行，不要求账号。
 
-![应用图标](desktop/Workbench-rounded.png)
+![应用图标](src/mac/Workbench-rounded.png)
 
 ## 功能
 
@@ -22,21 +22,21 @@
 
 ## 使用 App
 
-双击 `个人工作台.app`。建议放到「应用程序」后固定到程序坞。
+双击 `app/个人工作台.app`。建议放到「应用程序」后固定到程序坞。界面与代码全部封在 App 包内（自包含）；可写的真实数据留在包外的 `data/`（或首次启动时在 `~/Library/Application Support/个人工作台/` 建立的目录），升级 App 不会动数据。
 
 设置入口：应用菜单「个人工作台 → 设置…」（`Command+,`），或工作台「我的 → App 设置」。默认不打开登录自启；开关使用 macOS 的 SMAppService，真实状态由系统返回。需要批准时，设置页会提供系统登录项入口。仅实现登录后启动，不是未登录时运行的后台守护服务。
 
 普通构建首次启动会在 `~/Library/Application Support/个人工作台/` 建立空数据。任务文件实际内容仍留在用户选择的文件夹，App 只保存入口与进度。通过设置可以选择含三个有效 JSON 文件的已有数据目录，下次启动生效。
 
-备份在设置页「数据 → 导出完整数据备份」。备份含任务、生活记录、分组与已移除记录，不包含任务关联的原始文件。当前尚未提供备份导入向导、云同步、自动更新和独立回收站列表。
+备份在设置页「数据 → 导出完整数据备份」。备份含任务、生活记录、分组与已移除记录，不包含任务关联的原始文件。当前尚未提供备份导入向导和云同步；自动更新通过 GitHub Release 完成。
 
 ## 从源码运行浏览器版
 
 需要 Python 3（建议 3.12）。
 
 ```sh
-python3 00-入口/initialize.py
-python3 00-入口/server.py
+python3 src/web/initialize.py
+python3 src/web/server.py
 ```
 
 打开 `http://127.0.0.1:8765/`。初始化只补缺失数据文件，不替换已有记录。浏览器版不显示原生 App 设置入口。
@@ -47,13 +47,13 @@ python3 00-入口/server.py
 
 ```sh
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r desktop/requirements-build.txt
-.venv/bin/python desktop/build.py
+.venv/bin/python -m pip install -r src/mac/requirements-build.txt
+.venv/bin/python src/mac/build.py
 ```
 
-输出：项目根目录的 `个人工作台.app`，以及 `output/mac/Workbench-Mac-arm64.zip`。构建包含 Python 运行环境、网页资源、原生窗口和多尺寸图标，并执行本地签名验证。当前图标以 `desktop/Workbench.png` 为原图，通过 `desktop/NormalizeIcon.swift` 加上真正透明的圆角和安全边距，输出 `Workbench-rounded.png` 同步用于页面标识。顶部导航固定显示；「我的」页使用自适应双列模块布局。
+输出：`app/个人工作台.app`，以及 `build/mac/Workbench-Mac-arm64.zip` 与 `build/mac/update.json`。构建包含 Python 运行环境、网页资源、原生窗口和多尺寸图标，并执行本地签名验证。当前图标以 `src/mac/Workbench.png` 为原图，通过 `src/mac/NormalizeIcon.swift` 加上真正透明的圆角和安全边距，输出 `Workbench-rounded.png` 同步用于页面标识。顶部导航固定显示；「我的」页使用自适应双列模块布局。
 
-默认使用 `00-入口/defaults/` 的空白数据，不把开发者记录装入发布包。如果明确需要个人使用包，可设置 `WB_BUNDLE_PERSONAL_DATA=1`；这会包含本机记录快照并关联当前项目数据目录，不能当作公共空白安装包分享。
+默认使用 `src/web/defaults/` 的空白数据，不把开发者记录装入发布包。如果明确需要个人使用包，可设置 `WB_BUNDLE_PERSONAL_DATA=1`；这会包含本机记录快照并关联当前项目数据目录，不能当作公共空白安装包分享。
 
 ## 验证
 
@@ -68,15 +68,15 @@ python3 tests/test_native.py --settings
 
 | 路径 | 用途 |
 | --- | --- |
-| `00-入口/` | 页面、交互、本地 HTTP 服务、系统选目录 |
-| `00-入口/defaults/` | 无个人记录的初始化数据 |
-| `desktop/App.swift` | 原生窗口、生命周期、网页与设置桥接 |
-| `desktop/Settings.swift` | 原生设置、登录项、偏好和备份 |
-| `desktop/Icon.swift` | 缺少 PNG 时使用的备用图标绘制代码 |
-| `desktop/build.py` | 打包、图标多尺寸生成和签名 |
-| `desktop/smoke.js` | 原生网页内的交互验证 |
+| `src/web/` | 页面、交互、本地 HTTP 服务、系统选目录 |
+| `src/web/defaults/` | 无个人记录的初始化数据 |
+| `src/mac/App.swift` | 原生窗口、生命周期、网页与设置桥接 |
+| `src/mac/Settings.swift` | 原生设置、登录项、偏好和备份 |
+| `src/mac/Icon.swift` | 缺少 PNG 时使用的备用图标绘制代码 |
+| `src/mac/build.py` | 打包、图标多尺寸生成和签名 |
+| `src/mac/smoke.js` | 原生网页内的交互验证 |
 | `tests/` | 隔离原生测试 |
-| `tools/prepare_repository.py` | 以明确文件清单整理待发布源码 |
+| `src/mac/publish.py` | 把安装包与 `update.json` 发到 GitHub Release |
 
 ## 数据与贡献
 
@@ -84,4 +84,4 @@ python3 tests/test_native.py --settings
 
 修改页面或服务后需重新构建 App；直接刷新不会把源码改动带进已打包应用。修改可先在浏览器版验证，再构建并运行原生回归。
 
-第三方图标使用 Lucide，许可见 `00-入口/assets/lucide/LICENSE`。部分装饰图片由 AI 生成，原始生成说明随素材目录保留。系统登录项实现参考 [Apple SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice)，原生网页窗口使用 [WKWebView](https://developer.apple.com/documentation/webkit/wkwebview)。
+第三方图标使用 Lucide，许可见 `src/web/assets/lucide/LICENSE`。部分装饰图片由 AI 生成，原始生成说明随素材目录保留。系统登录项实现参考 [Apple SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice)，原生网页窗口使用 [WKWebView](https://developer.apple.com/documentation/webkit/wkwebview)。

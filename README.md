@@ -11,7 +11,7 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 ```
 个人工作台/
 ├── src/
-│   ├── web/          # 网页前端源码（界面根，App 运行时读这里的外部源码，支持热更新）
+│   ├── web/          # 网页前端源码（浏览器版入口；打包时封进 App 包内）
 │   │   ├── app.html / workbench.js / workbench.css
 │   │   ├── studio.css / atelier.css / tokens.css / design-system.css
 │   │   ├── shortcuts.js / server.py / seed.py / initialize.py
@@ -31,8 +31,8 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 ├── previews/        # UI 预览图
 ├── tests/           # mac-tests / native-tests
 ├── 10-课程/ 20-副业/ 30-素材库/ 90-归档/   # 用户数据骨架（不动）
-├── tools/
 ├── README.md
+├── LICENSE          # MIT
 ├── 启动工作台.command   # 开发模式：cd src/web 启动
 └── .git/            # 本目录即 GitHub 仓库 mu-shan-beep/work-app（data/app/build/previews 不入库）
 ```
@@ -57,7 +57,7 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 - `src/web/workbench.css`：第一版视觉、桌面与窄屏样式。
 - `src/web/server.py`：本地服务，监听 127.0.0.1:8765。
 - `src/web/native_folder_picker.js`：调用 macOS 自带文件夹选择窗口，支持选择、取消和新建文件夹。
-- `data/tasks.json`、`life.json`、`templates.json`：真实数据文件（原 `00-入口/` 已迁入 `data/`，App 运行时只读这里）。
+- `data/tasks.json`、`life.json`、`templates.json`：真实数据文件，位于 App 包外，App 运行时只读写这里，更新/替换 App 不会动它们。
 - `90-归档/UI改版前-20261106/app.html`：改版前的界面备份。
 - `90-归档/大卡片版-20261106/`：换成桌面图标之前的首版界面备份。
 - `previews/ui-preview/`：使用原有数据生成的桌面与手机截图。
@@ -114,7 +114,7 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 
 按用户参考图采用深海蓝 `#25374A`、炭黑 `#20262B`、雾灰 `#C8C9C5`、米白 `#ECE8DF`。页头、主操作、分页和进度面板统一加深；统计卡使用深蓝、灰绿和米白层次，分段圆环配套蓝绿、灰紫与雾灰色。保留整体装饰图和响应式分页。当前截图为 `previews/ui-preview/work-night-desktop.png`、`work-night-mobile.png`、`work-night-progress.png`。
 
-常用操作由 `00-入口/shortcuts.js` 统一处理：名称输入后 Enter 快速创建、原位改名、直接切换今天、圆环面板内四档状态／课时／分组／产出名称及份数／备注和下一步、内联新增产出、文件夹自动关联。生活记录支持原位改名、账单金额与日期编辑、已付撤销、历史日期打卡。任务、生活记录和产出移除后可通过提示条撤销，记录保留在同一数据文件的 `_trash` 中；当前尚无独立回收站列表。
+常用操作由 `src/web/shortcuts.js` 统一处理：名称输入后 Enter 快速创建、原位改名、直接切换今天、圆环面板内四档状态／课时／分组／产出名称及份数／备注和下一步、内联新增产出、文件夹自动关联。生活记录支持原位改名、账单金额与日期编辑、已付撤销、历史日期打卡。任务、生活记录和产出移除后可通过提示条撤销，记录保留在同一数据文件的 `_trash` 中；当前尚无独立回收站列表。
 
 在独立副本验证新建、改名、今日开关、状态保存、下一步保存、课时、产出增删恢复、生活编辑、账单切换、历史记录、新建生活条目、任务移除恢复及刷新持久化。另用 103 个测试任务检查 1920px 至 320px 的十种窗口、分组与今日分页、进度面板边界。真实任务与生活数据未被测试修改。多选批处理与导入导出仍按审计清单待后续实现（独立回收站已于 2026-11-08 落地，见「结构重构」）。
 
@@ -154,15 +154,13 @@ Mac 桌面版已生成：双击项目根目录 `app/个人工作台.app`。压�
 
 验证在独立数据副本中完成：模板增删改、套用预填（分组／课时／父目录／下一步）、产出清单覆盖与还原、从新建弹窗进入模板表单保存后返回并自动选中；勾「保存为模板」建任务后模板落盘、同名再存变为更新。布局实测（同一弹窗内）：分组与课时、父目录与「选择」两行的控件顶部同为 401、底部同为 521、右边缘同为 880/992，四个控件高度统一 38px。真实 21 个任务与 8 条泳道未改动，页面脚本错误为零。
 
-### 界面热更新
+### 界面来源（App 自包含）
 
-改界面之后不必再重新打包 App。
+打包后的 App 是黑盒：界面资源（`app.html`、各 CSS/JS、`assets`）全部封在 `.app` 包内（`Resources/server/_internal`），运行时不再读外部 `src/web`。**所以：改界面 → 重新跑 `src/mac/build.py` → 重新打开 App；改 `src/web` 只影响浏览器版。**
 
-- **取哪份文件**：服务端启动时先看数据目录（本机即 `data/`）里有没有 `app.html`，有就把它当界面根；没有才回退到 App 包内的副本。静态文件、`assets`、`native_folder_picker.js` 走同一套解析。
-- **自动刷新**：页面每 2.5 秒比对一次界面指纹（`app.html`、`workbench.js`、`workbench.css`、`studio.css`、`shortcuts.js`、`native_folder_picker.js` 的修改时间与大小）。任一份改动就自动重载，并停在当前页面。
-- **不打断输入**：弹窗打开或有输入框聚焦时，只弹「界面已更新 · 立即刷新」提示条；关掉弹窗后自动刷新，已填内容不会丢。
-- **包内快照自动停用**：拿不到外部源码时（换机器、数据目录改到别处），页面用 App 内置副本，指纹不会变，轮询自行停止，不产生多余请求。
-- **服务端仍要重新打包**：`server.py` 编译在 App 内，改它得重跑 `src/mac/build.py`；界面层不受此限。
+- **取哪份文件**：服务端按 `WB_WEB_DIR` → 数据目录 → 程序自身目录 的顺序找含 `app.html` 的目录。App 里数据目录 `data/` 不含 `app.html`，于是落到包内副本：`/api/webinfo` 返回 `external=false, bundled=true`，前端据此停掉轮询。
+- **浏览器开发模式**：直接运行 `src/web/server.py`（或 `启动工作台.command`）时，界面根是 `src/web`，页面每 2.5 秒比对一次界面指纹（`app.html`、`workbench.js`、`workbench.css`、`studio.css`、`shortcuts.js`、`native_folder_picker.js`），有改动自动重载；弹窗打开或有输入框聚焦时改为弹提示条，不打断输入。
+- **数据始终在包外**：`data/` 里的三个 JSON 不随 App 替换而变化；`server.py` 编译在 App 内，改它同样要重新打包。
 - 页头齿轮进入「工作台配置」；界面来源与热更新状态通过 `/api/webinfo` 与 `/api/state.web` 查询。
 
 接口：`GET /api/webinfo` 返回 `{base, external, bundled, stamp}`；`/api/state` 同时带出 `web` 字段。

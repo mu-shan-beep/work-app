@@ -6,11 +6,11 @@
 <title>个人工作台 · 设计规范系统 v1.0</title>
 <style>
 /* Design System Tokens · 内联快照（v2.0 Atelier · 柔和中性浅色）
-   权威源：00-入口/tokens.css（工程运行时以它为准）。
+   权威源：src/web/tokens.css（工程运行时以它为准）。
    内联是为了让规范站在 file:// 或任意静态托管下都能独立打开。 */
 /* =============================================================================
    个人工作台 · Design System Tokens v2.0 —「Atelier · 柔和中性浅色」
-   2026-11-08    适用：00-入口 界面层 + desktop 原生设置层
+   2026-11-08    适用：src/web 界面层 + src/mac 原生设置层
    -----------------------------------------------------------------------------
    设计方向：中性暖米白底 + 白表面 + 低饱和石板蓝作唯一强调色，
    去掉亮蓝／柠檬黄与全部装饰插画，向笔记／文档工具的克制气质收敛。
@@ -530,7 +530,7 @@ code,.doc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
         </div>
       </div>
 
-      <div class="doc-note"><b>v2.0 读法（重要）：</b>本页 01「现状审计」与 02／04 节中出现的 <code>#275BE8</code>、<code>#FFE46A</code> 等色值，以及「七层主题、!important 数量」等统计，均为 <strong>v1.0 历史基线记录</strong>，用于说明问题从何而来，<strong>不代表现行取值</strong>。现行色板、状态色、圆角与阴影一律以权威源 <code>00-入口/tokens.css</code> 为准（本页内联快照已同步 v2.0）；现行版式与组件由末层 <code>00-入口/atelier.css</code> 定义。</div>
+      <div class="doc-note"><b>v2.0 读法（重要）：</b>本页 01「现状审计」与 02／04 节中出现的 <code>#275BE8</code>、<code>#FFE46A</code> 等色值，以及「七层主题、!important 数量」等统计，均为 <strong>v1.0 历史基线记录</strong>，用于说明问题从何而来，<strong>不代表现行取值</strong>。现行色板、状态色、圆角与阴影一律以权威源 <code>src/web/tokens.css</code> 为准（本页内联快照已同步 v2.0）；现行版式与组件由末层 <code>src/web/atelier.css</code> 定义。</div>
 
       <div class="doc-grid doc-grid-4">
         <div class="doc-metric"><b>8</b><span>基础令牌组</span><small>色彩 / 字阶 / 间距 / 圆角 / 高度 / 阴影 / 动效 / 层级</small></div>
@@ -541,7 +541,7 @@ code,.doc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 
       <h2 class="doc-h2">本规范的边界</h2>
       <ul class="doc-check">
-        <li><strong>规范已接入产品</strong>：v2.0 已落地到 <code>tokens.css</code>（换肤）、<code>atelier.css</code>（结构层）、<code>app.html</code> 与 <code>workbench.js</code>（侧栏分组入口、行内元信息）；<code>server.py</code> 热更新清单与 <code>desktop/build.py</code> 打包清单均已登记 <code>atelier.css</code>。<strong>数据文件未改动、本轮 App 未打包</strong>，等预览确认后再执行。</li>
+        <li><strong>规范已接入产品</strong>：v2.0 已落地到 <code>tokens.css</code>（换肤）、<code>atelier.css</code>（结构层）、<code>app.html</code> 与 <code>workbench.js</code>（侧栏分组入口、行内元信息）；<code>server.py</code> 热更新清单与 <code>src/mac/build.py</code> 打包清单均已登记 <code>atelier.css</code>。<strong>数据文件未改动、本轮 App 未打包</strong>，等预览确认后再执行。</li>
         <li><strong>三层职责</strong>：<code>tokens.css</code> 只给令牌与 <code>.ds-</code> 组件基类；<code>design-system.css</code> 负责旧变量重映射与暗色修复；<code>atelier.css</code> 是最终结构层，重排版式与组件外观。移除 <code>atelier.css</code> 的引入即可回退到 v1.0 视觉。</li>
         <li><strong>规范站自证</strong>：本页所有版式与组件演示均读取 <code>tokens.css</code> 的语义令牌。右上角切换主题，整站与全部组件同步变色，即令牌映射生效的验证。</li>
         <li><strong>口径不变</strong>：四档状态、按项计算完成度、生活不计入工作总完成度、弹窗内不使用纯文字按钮、输入框聚焦只留一圈 —— 全部保留。</li>
@@ -552,7 +552,7 @@ code,.doc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     <section class="doc-sec" id="s1">
       <div class="doc-kicker">01 / AUDIT</div>
       <h1 class="doc-h1">现状审计：样式在演进，但没有收敛</h1>
-      <p class="doc-p">对 <code>app.html</code>（1958 行）、<code>workbench.css</code>（385 行）、<code>studio.css</code>（101 行）、<code>workbench.js</code>（352 行）、<code>shortcuts.js</code>（172 行）、<code>icons.js</code>（65 图标）与 <code>desktop/Settings.swift</code> 做了静态统计与生效值追踪。核心结论：当前样式是<strong>按时间追加覆盖</strong>形成的，不是按层级组织的。</p>
+      <p class="doc-p">对 <code>app.html</code>（1958 行）、<code>workbench.css</code>（385 行）、<code>studio.css</code>（101 行）、<code>workbench.js</code>（352 行）、<code>shortcuts.js</code>（172 行）、<code>icons.js</code>（65 图标）与 <code>src/mac/Settings.swift</code> 做了静态统计与生效值追踪。核心结论：当前样式是<strong>按时间追加覆盖</strong>形成的，不是按层级组织的。</p>
 
       <div class="doc-grid doc-grid-4">
         <div class="doc-metric"><b>7</b><span>次 :root 重定义</span><small>1 处在 app.html，5 处在 workbench.css，1 处在 studio.css</small></div>
@@ -945,7 +945,7 @@ code,.doc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
       <h1 class="doc-h1">落地与治理</h1>
 
       <h2 class="doc-h2">接入方式</h2>
-      <p class="doc-p">令牌文件已移入界面目录 <code>00-入口/tokens.css</code> 作为唯一权威源，本页内联一份令牌快照以便独立打开，工程运行时仍以它为准。<code>design-system.css</code> 负责旧变量重映射、组件规格与暗色修复，<code>atelier.css</code> 是 v2.0 起最终的版式与结构层；<code>server.py</code> 的热更新指纹与 <code>build.py</code> 的打包清单都已登记这两个文件。</p>
+      <p class="doc-p">令牌文件已移入界面目录 <code>src/web/tokens.css</code> 作为唯一权威源，本页内联一份令牌快照以便独立打开，工程运行时仍以它为准。<code>design-system.css</code> 负责旧变量重映射、组件规格与暗色修复，<code>atelier.css</code> 是 v2.0 起最终的版式与结构层；<code>server.py</code> 的热更新指纹与 <code>build.py</code> 的打包清单都已登记这两个文件。</p>
       <code class="doc-code">&lt;link rel="stylesheet" href="/tokens.css"&gt;
 &lt;link rel="stylesheet" href="/workbench.css"&gt;
 &lt;link rel="stylesheet" href="/studio.css"&gt;
@@ -984,7 +984,7 @@ code,.doc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
         </table>
       </div></div>
 
-      <div class="doc-foot">个人工作台 · Design System v2.0「Atelier」· 2026-11-08 · 权威源：<code>00-入口/tokens.css</code>、<code>00-入口/atelier.css</code>；规范站 <code>docs/设计规范系统/index.html</code> 自包含。本轮视觉与结构已落地、数据零改动、App 未打包。</div>
+      <div class="doc-foot">个人工作台 · Design System v2.0「Atelier」· 2026-11-08 · 权威源：<code>src/web/tokens.css</code>、<code>src/web/atelier.css</code>；规范站 <code>docs/设计规范系统/index.html</code> 自包含。本轮视觉与结构已落地、数据零改动、App 未打包。</div>
     </section>
 
   </main>
